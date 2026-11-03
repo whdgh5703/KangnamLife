@@ -9,6 +9,10 @@
 #include "InputActionValue.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Interaction/KLInteractionComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Settings/KLSettingsSubsystem.h"
+#include "Sound/SoundBase.h"
+#include "UObject/ConstructorHelpers.h"
 #include "KangnamLife.h"
 
 AKangnamLifeCharacter::AKangnamLifeCharacter()
@@ -46,6 +50,38 @@ AKangnamLifeCharacter::AKangnamLifeCharacter()
 	// Configure character movement
 	GetCharacterMovement()->BrakingDecelerationFalling = 1500.0f;
 	GetCharacterMovement()->AirControl = 0.5f;
+
+	// placeholder footsteps made by Scripts/GenerateSounds.py
+	static ConstructorHelpers::FObjectFinder<USoundBase> Step1(TEXT("/Game/KangnamLife/Audio/S_Footstep_01.S_Footstep_01"));
+	static ConstructorHelpers::FObjectFinder<USoundBase> Step2(TEXT("/Game/KangnamLife/Audio/S_Footstep_02.S_Footstep_02"));
+	static ConstructorHelpers::FObjectFinder<USoundBase> Step3(TEXT("/Game/KangnamLife/Audio/S_Footstep_03.S_Footstep_03"));
+	static ConstructorHelpers::FObjectFinder<USoundBase> Step4(TEXT("/Game/KangnamLife/Audio/S_Footstep_04.S_Footstep_04"));
+	for (USoundBase* Sound : { Step1.Object, Step2.Object, Step3.Object, Step4.Object })
+	{
+		if (Sound)
+		{
+			FootstepSounds.Add(Sound);
+		}
+	}
+}
+
+void AKangnamLifeCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	const UCharacterMovementComponent* Movement = GetCharacterMovement();
+	if (!Movement->IsMovingOnGround() || FootstepSounds.Num() == 0)
+	{
+		return;
+	}
+
+	FootstepDistance += GetVelocity().Size2D() * DeltaSeconds;
+	if (FootstepDistance >= FootstepInterval)
+	{
+		FootstepDistance = 0.0f;
+		USoundBase* Sound = FootstepSounds[FMath::RandRange(0, FootstepSounds.Num() - 1)];
+		UGameplayStatics::PlaySound2D(this, Sound, FootstepVolume, FMath::FRandRange(0.92f, 1.08f));
+	}
 }
 
 void AKangnamLifeCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -95,9 +131,12 @@ void AKangnamLifeCharacter::DoAim(float Yaw, float Pitch)
 {
 	if (GetController())
 	{
+		const UKLSettingsSubsystem* Settings = GetGameInstance()->GetSubsystem<UKLSettingsSubsystem>();
+		const float Sensitivity = Settings ? Settings->GetMouseSensitivity() : 1.0f;
+
 		// pass the rotation inputs
-		AddControllerYawInput(Yaw);
-		AddControllerPitchInput(Pitch);
+		AddControllerYawInput(Yaw * Sensitivity);
+		AddControllerPitchInput(Pitch * Sensitivity);
 	}
 }
 

@@ -17,11 +17,16 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Interaction/KLInteractable.h"
 #include "Interaction/KLInteractionComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Quest/KLGameData.h"
 #include "Quest/KLQuestSubsystem.h"
+#include "Settings/KLSettingsSubsystem.h"
+#include "Sound/SoundBase.h"
 #include "TimerManager.h"
 #include "UI/KLHUDWidget.h"
+#include "UI/KLMenuWidget.h"
+#include "UObject/ConstructorHelpers.h"
 #include "World/KLAreaTrigger.h"
 #include "KangnamLife.h"
 #include "Widgets/Input/SVirtualJoystick.h"
@@ -34,6 +39,17 @@ AKangnamLifePlayerController::AKangnamLifePlayerController()
 	PlayerCameraManagerClass = AKangnamLifeCameraManager::StaticClass();
 
 	HUDWidgetClass = UKLHUDWidget::StaticClass();
+	MenuWidgetClass = UKLMenuWidget::StaticClass();
+
+	// placeholder sounds made by Scripts/GenerateSounds.py
+	static ConstructorHelpers::FObjectFinder<USoundBase> ClickFinder(TEXT("/Game/KangnamLife/Audio/S_UI_Click.S_UI_Click"));
+	static ConstructorHelpers::FObjectFinder<USoundBase> ProgressFinder(TEXT("/Game/KangnamLife/Audio/S_Progress.S_Progress"));
+	static ConstructorHelpers::FObjectFinder<USoundBase> StepCompleteFinder(TEXT("/Game/KangnamLife/Audio/S_StepComplete.S_StepComplete"));
+	static ConstructorHelpers::FObjectFinder<USoundBase> ClearFinder(TEXT("/Game/KangnamLife/Audio/S_Clear.S_Clear"));
+	ClickSound = ClickFinder.Object;
+	ProgressSound = ProgressFinder.Object;
+	StepCompleteSound = StepCompleteFinder.Object;
+	ClearSound = ClearFinder.Object;
 }
 
 void AKangnamLifePlayerController::BeginPlay()
@@ -79,11 +95,52 @@ void AKangnamLifePlayerController::BeginPlay()
 		return;
 	}
 
+	MenuWidget = CreateWidget<UKLMenuWidget>(this, MenuWidgetClass);
+	if (MenuWidget)
+	{
+		MenuWidget->AddToPlayerScreen(10);
+		MenuWidget->SetClickSound(ClickSound);
+		MenuWidget->OnMenuAction.AddUObject(this, &AKangnamLifePlayerController::OnMenuAction);
+	}
+
+	// the audio device did not exist yet when the settings were loaded
+	if (const UKLSettingsSubsystem* Settings = GetGameInstance()->GetSubsystem<UKLSettingsSubsystem>())
+	{
+		Settings->Apply();
+	}
+
 	if (UKLQuestSubsystem* Quest = GetQuest())
 	{
 		Quest->OnStepChanged.AddUObject(this, &AKangnamLifePlayerController::OnStepChanged);
 		Quest->OnChecklistChanged.AddUObject(this, &AKangnamLifePlayerController::RefreshQuestHUD);
+	}
 
+	const AGameModeBase* GameMode = GetWorld()->GetAuthGameMode();
+	const bool bSkipTitle = GameMode && UGameplayStatics::HasOption(GameMode->OptionsString, TEXT("SkipTitle"));
+
+	if (bShowTitleScreen && MenuWidget && !bSkipTitle)
+	{
+		HUDWidget->SetVisibility(ESlateVisibility::Collapsed);
+		MenuWidget->ShowTitle();
+		SetUIMode(EKLUIMode::Menu);
+	}
+	else
+	{
+		StartGame();
+	}
+}
+
+void AKangnamLifePlayerController::StartGame()
+{
+	if (MenuWidget)
+	{
+		MenuWidget->HideMenu();
+	}
+	HUDWidget->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	SetUIMode(EKLUIMode::None);
+
+	if (UKLQuestSubsystem* Quest = GetQuest())
+	{
 		const AKangnamLifeGameMode* GameMode = GetWorld()->GetAuthGameMode<AKangnamLifeGameMode>();
 		Quest->StartQuest(GameMode ? GameMode->GetGameData() : nullptr);
 	}
@@ -116,11 +173,18 @@ void AKangnamLifePlayerController::SetupInputComponent()
 		{
 			TimetableAction = NewObject<UInputAction>(this, TEXT("IA_Timetable"));
 		}
+		if (!PauseAction)
+		{
+			PauseAction = NewObject<UInputAction>(this, TEXT("IA_Pause"));
+			PauseAction->bTriggerWhenPaused = true;
+		}
 		if (!GameplayMappingContext)
 		{
 			GameplayMappingContext = NewObject<UInputMappingContext>(this, TEXT("IMC_KangnamLife"));
 			GameplayMappingContext->MapKey(InteractAction, EKeys::E);
 			GameplayMappingContext->MapKey(TimetableAction, EKeys::Tab);
+			GameplayMappingContext->MapKey(PauseAction, EKeys::Escape);
+			GameplayMappingContext->MapKey(PauseAction, EKeys::P);
 		}
 
 		// Add Input Mapping Context
@@ -147,6 +211,7 @@ void AKangnamLifePlayerController::SetupInputComponent()
 		{
 			EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &AKangnamLifePlayerController::OnInteractPressed);
 			EnhancedInputComponent->BindAction(TimetableAction, ETriggerEvent::Started, this, &AKangnamLifePlayerController::OnTimetablePressed);
+			EnhancedInputComponent->BindAction(PauseAction, ETriggerEvent::Started, this, &AKangnamLifePlayerController::OnPausePressed);
 		}
 	}
 
@@ -161,6 +226,8 @@ bool AKangnamLifePlayerController::ShouldUseTouchControls() const
 void AKangnamLifePlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
+
+	UpdateSitting(DeltaTime);
 
 	if (HUDWidget && UIMode != EKLUIMode::Cleared)
 	{
@@ -183,6 +250,10 @@ EKLReportResult AKangnamLifePlayerController::ReportObjective(EKLObjectiveType T
 	if (Result == EKLReportResult::MissingItems)
 	{
 		ShowDialogue(Step->MissingItemsDialogue, SourceName);
+	}
+	else if (Result == EKLReportResult::Progress)
+	{
+		PlayUISound(ProgressSound);
 	}
 	else if (Result == EKLReportResult::Completed)
 	{
@@ -245,6 +316,83 @@ bool AKangnamLifePlayerController::OpenInteractionUI(EKLInteractUI UI, FName Obj
 	}
 }
 
+void AKangnamLifePlayerController::SitDown(const FVector& EyeLocation, const FVector& LookAtLocation, TFunction<void()> OnSeated)
+{
+	ACharacter* PlayerCharacter = Cast<ACharacter>(GetPawn());
+	if (!PlayerCharacter || bSeated || UIMode != EKLUIMode::None)
+	{
+		return;
+	}
+
+	// keep the pawn off the seat's collision and out of gravity while seated
+	StandLocation = PlayerCharacter->GetActorLocation();
+	PlayerCharacter->GetCharacterMovement()->StopMovementImmediately();
+	PlayerCharacter->GetCharacterMovement()->DisableMovement();
+	PlayerCharacter->SetActorEnableCollision(false);
+
+	// the camera sits on the head bone, so move the pawn by the camera's offset from it
+	const FVector EyeOffset = PlayerCameraManager->GetCameraLocation() - StandLocation;
+	SitFromLocation = StandLocation;
+	SitToLocation = EyeLocation - FVector(0.0f, 0.0f, EyeOffset.Z);
+	SitFromRotation = GetControlRotation();
+	SitToRotation = (LookAtLocation - EyeLocation).Rotation();
+
+	bSeated = true;
+	SitAlpha = 0.0f;
+	OnSeatedCallback = MoveTemp(OnSeated);
+
+	// block input like a fade until we are down
+	SetUIMode(EKLUIMode::Fading);
+	PlayUISound(ClickSound);
+}
+
+void AKangnamLifePlayerController::StandUp()
+{
+	ACharacter* PlayerCharacter = Cast<ACharacter>(GetPawn());
+	if (!bSeated || !PlayerCharacter)
+	{
+		return;
+	}
+
+	bSeated = false;
+	SitAlpha = 1.0f;
+	PlayerCharacter->SetActorLocation(StandLocation, false, nullptr, ETeleportType::TeleportPhysics);
+	PlayerCharacter->SetActorEnableCollision(true);
+	PlayerCharacter->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+}
+
+void AKangnamLifePlayerController::UpdateSitting(float DeltaTime)
+{
+	if (!bSeated || SitAlpha >= 1.0f)
+	{
+		return;
+	}
+
+	APawn* PlayerPawn = GetPawn();
+	if (!PlayerPawn)
+	{
+		return;
+	}
+
+	SitAlpha = SitDuration > 0.0f ? FMath::Min(SitAlpha + DeltaTime / SitDuration, 1.0f) : 1.0f;
+	const float Smooth = FMath::SmoothStep(0.0f, 1.0f, SitAlpha);
+
+	PlayerPawn->SetActorLocation(FMath::Lerp(SitFromLocation, SitToLocation, Smooth), false, nullptr, ETeleportType::TeleportPhysics);
+	SetControlRotation(FQuat::Slerp(SitFromRotation.Quaternion(), SitToRotation.Quaternion(), Smooth).Rotator());
+
+	if (SitAlpha >= 1.0f)
+	{
+		SetUIMode(EKLUIMode::None);
+
+		TFunction<void()> Callback = MoveTemp(OnSeatedCallback);
+		OnSeatedCallback = nullptr;
+		if (Callback)
+		{
+			Callback();
+		}
+	}
+}
+
 void AKangnamLifePlayerController::ShowMessage(const FText& Message)
 {
 	if (HUDWidget)
@@ -291,6 +439,81 @@ void AKangnamLifePlayerController::OnTimetablePressed()
 	}
 }
 
+void AKangnamLifePlayerController::OnPausePressed()
+{
+	if (!MenuWidget)
+	{
+		return;
+	}
+
+	if (UIMode == EKLUIMode::Menu)
+	{
+		// ESC backs out of settings first; the title screen has nothing to go back to
+		if (MenuWidget->HandleBack())
+		{
+			PlayUISound(ClickSound);
+		}
+		else if (!MenuWidget->IsShowingTitle())
+		{
+			PlayUISound(ClickSound);
+			ClosePauseMenu();
+		}
+		return;
+	}
+
+	if (UIMode != EKLUIMode::Fading && UIMode != EKLUIMode::Cleared)
+	{
+		PlayUISound(ClickSound);
+		OpenPauseMenu();
+	}
+}
+
+void AKangnamLifePlayerController::OpenPauseMenu()
+{
+	PausedUIMode = UIMode;
+	MenuWidget->ShowPause();
+	SetUIMode(EKLUIMode::Menu);
+	SetPause(true);
+}
+
+void AKangnamLifePlayerController::ClosePauseMenu()
+{
+	MenuWidget->HideMenu();
+	SetPause(false);
+	SetUIMode(PausedUIMode);
+}
+
+void AKangnamLifePlayerController::OnMenuAction(EKLMenuAction Action)
+{
+	switch (Action)
+	{
+	case EKLMenuAction::Start:
+		StartGame();
+		break;
+
+	case EKLMenuAction::Resume:
+		ClosePauseMenu();
+		break;
+
+	case EKLMenuAction::Restart:
+		SetPause(false);
+		UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this)), true, TEXT("SkipTitle"));
+		break;
+
+	case EKLMenuAction::Quit:
+		OnQuitClicked();
+		break;
+	}
+}
+
+void AKangnamLifePlayerController::PlayUISound(USoundBase* Sound) const
+{
+	if (Sound)
+	{
+		UGameplayStatics::PlaySound2D(this, Sound);
+	}
+}
+
 void AKangnamLifePlayerController::SetUIMode(EKLUIMode NewMode)
 {
 	const bool bWasBlocking = UIMode != EKLUIMode::None;
@@ -304,7 +527,7 @@ void AKangnamLifePlayerController::SetUIMode(EKLUIMode NewMode)
 	}
 
 	// dialogue and menus have buttons, so they need the mouse cursor
-	const bool bWantsCursor = NewMode == EKLUIMode::Dialogue || NewMode == EKLUIMode::FoodMenu || NewMode == EKLUIMode::Cleared;
+	const bool bWantsCursor = NewMode == EKLUIMode::Dialogue || NewMode == EKLUIMode::FoodMenu || NewMode == EKLUIMode::Cleared || NewMode == EKLUIMode::Menu;
 	if (bWantsCursor)
 	{
 		FInputModeGameAndUI InputMode;
@@ -331,6 +554,7 @@ void AKangnamLifePlayerController::AdvanceDialogue()
 		return;
 	}
 
+	PlayUISound(ClickSound);
 	++DialogueIndex;
 	if (DialogueLines.IsValidIndex(DialogueIndex))
 	{
@@ -357,10 +581,12 @@ void AKangnamLifePlayerController::OpenTimetable(FName PendingId, const FText& S
 	PendingSourceName = SourceName;
 	HUDWidget->ShowTimetable(GetQuest()->GetGameData()->Timetable);
 	SetUIMode(EKLUIMode::Timetable);
+	PlayUISound(ClickSound);
 }
 
 void AKangnamLifePlayerController::CloseTimetable()
 {
+	PlayUISound(ClickSound);
 	HUDWidget->HideTimetable();
 	SetUIMode(EKLUIMode::None);
 	ReportPendingObjective();
@@ -373,6 +599,7 @@ void AKangnamLifePlayerController::OnFoodChosen(int32 Index)
 		return;
 	}
 
+	PlayUISound(ClickSound);
 	HUDWidget->HideFoodMenu();
 	SetUIMode(EKLUIMode::None);
 
@@ -425,7 +652,10 @@ void AKangnamLifePlayerController::RunCompletion(const FText& SourceName)
 		{
 			if (AKangnamLifePlayerController* Controller = WeakThis.Get())
 			{
+				// a seated step stands up while the screen is black
+				Controller->StandUp();
 				Controller->ShowMessage(Step.CompleteMessage);
+				Controller->PlayUISound(Controller->StepCompleteSound);
 				Controller->GetQuest()->CompleteCurrentStep();
 			}
 		};
@@ -485,6 +715,7 @@ void AKangnamLifePlayerController::FinishGame()
 	GetWorldTimerManager().SetTimer(FadeTimer, FTimerDelegate::CreateWeakLambda(this, [this, Summary]()
 	{
 		HUDWidget->ShowClearScreen(Summary);
+		PlayUISound(ClearSound);
 	}), ClearFadeDuration, false);
 }
 

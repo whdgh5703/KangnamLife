@@ -10,8 +10,11 @@
 class UInputAction;
 class UInputMappingContext;
 class UKLHUDWidget;
+class UKLMenuWidget;
 class UKLQuestSubsystem;
+class USoundBase;
 class UUserWidget;
+enum class EKLMenuAction : uint8;
 
 /** What the player is currently doing with the UI. Anything but None blocks movement and interaction. */
 UENUM()
@@ -22,7 +25,8 @@ enum class EKLUIMode : uint8
 	Timetable,
 	FoodMenu,
 	Fading,
-	Cleared
+	Cleared,
+	Menu
 };
 
 /**
@@ -51,6 +55,15 @@ public:
 
 	/** Queues a notification at the top of the screen */
 	void ShowMessage(const FText& Message);
+
+	/**
+	 *  Moves the view to EyeLocation (lowered, as if seated) facing LookAtLocation and keeps it there,
+	 *  then calls OnSeated. The player stands up again during the step's completion fade.
+	 */
+	void SitDown(const FVector& EyeLocation, const FVector& LookAtLocation, TFunction<void()> OnSeated);
+
+	/** Returns to where the player stood before sitting down */
+	void StandUp();
 
 	/** True while dialogue, a menu, a fade or the clear screen is up */
 	bool IsUIBlockingInput() const { return UIMode != EKLUIMode::None; }
@@ -85,6 +98,10 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Input")
 	TObjectPtr<UInputAction> TimetableAction;
 
+	/** Pause menu (ESC, or P in the editor where ESC stops play). Created at runtime if not set. */
+	UPROPERTY(EditAnywhere, Category="Input")
+	TObjectPtr<UInputAction> PauseAction;
+
 	/** Mobile controls widget to spawn */
 	UPROPERTY(EditAnywhere, Category="Input|Touch Controls")
 	TSubclassOf<UUserWidget> MobileControlsWidgetClass;
@@ -101,6 +118,30 @@ protected:
 	UPROPERTY(EditAnywhere, Category="UI")
 	TSubclassOf<UKLHUDWidget> HUDWidgetClass;
 
+	/** Title, pause and settings screens */
+	UPROPERTY(EditAnywhere, Category="UI")
+	TSubclassOf<UKLMenuWidget> MenuWidgetClass;
+
+	/** Show the title screen when the level starts. Restarting from the pause menu skips it. */
+	UPROPERTY(EditAnywhere, Category="UI")
+	bool bShowTitleScreen = true;
+
+	/** Button presses, dialogue and opening or closing panels */
+	UPROPERTY(EditAnywhere, Category="Sound")
+	TObjectPtr<USoundBase> ClickSound;
+
+	/** A tour checklist entry was checked off */
+	UPROPERTY(EditAnywhere, Category="Sound")
+	TObjectPtr<USoundBase> ProgressSound;
+
+	/** A quest step was completed */
+	UPROPERTY(EditAnywhere, Category="Sound")
+	TObjectPtr<USoundBase> StepCompleteSound;
+
+	/** The clear screen appears */
+	UPROPERTY(EditAnywhere, Category="Sound")
+	TObjectPtr<USoundBase> ClearSound;
+
 	/** Seconds the screen takes to fade out or in */
 	UPROPERTY(EditAnywhere, Category="UI", meta=(ClampMin=0, Units="s"))
 	float FadeDuration = 0.6f;
@@ -108,6 +149,10 @@ protected:
 	/** Seconds the screen stays black between fading out and in */
 	UPROPERTY(EditAnywhere, Category="UI", meta=(ClampMin=0, Units="s"))
 	float FadeHoldTime = 0.8f;
+
+	/** Seconds it takes to sit down */
+	UPROPERTY(EditAnywhere, Category="UI", meta=(ClampMin=0, Units="s"))
+	float SitDuration = 0.8f;
 
 	/** Hide the direction marker within this distance of the target */
 	UPROPERTY(EditAnywhere, Category="UI", meta=(ClampMin=0, Units="cm"))
@@ -132,6 +177,13 @@ private:
 
 	void OnInteractPressed();
 	void OnTimetablePressed();
+	void OnPausePressed();
+
+	void StartGame();
+	void OpenPauseMenu();
+	void ClosePauseMenu();
+	void OnMenuAction(EKLMenuAction Action);
+	void PlayUISound(USoundBase* Sound) const;
 
 	void SetUIMode(EKLUIMode NewMode);
 	void ShowCurrentDialogueLine();
@@ -160,9 +212,15 @@ private:
 	TObjectPtr<UKLHUDWidget> HUDWidget;
 
 	UPROPERTY()
+	TObjectPtr<UKLMenuWidget> MenuWidget;
+
+	UPROPERTY()
 	TObjectPtr<UInputMappingContext> GameplayMappingContext;
 
 	EKLUIMode UIMode = EKLUIMode::None;
+
+	/** UI mode to return to when the pause menu closes */
+	EKLUIMode PausedUIMode = EKLUIMode::None;
 
 	TArray<FKLDialogueLine> DialogueLines;
 	int32 DialogueIndex = 0;
@@ -174,4 +232,16 @@ private:
 	FText PendingSourceName;
 
 	FTimerHandle FadeTimer;
+
+	/** Moves the pawn toward the seat while sitting down */
+	void UpdateSitting(float DeltaTime);
+
+	bool bSeated = false;
+	float SitAlpha = 1.0f;
+	FVector StandLocation = FVector::ZeroVector;
+	FVector SitFromLocation = FVector::ZeroVector;
+	FVector SitToLocation = FVector::ZeroVector;
+	FRotator SitFromRotation = FRotator::ZeroRotator;
+	FRotator SitToRotation = FRotator::ZeroRotator;
+	TFunction<void()> OnSeatedCallback;
 };

@@ -53,11 +53,27 @@ protected:
 	/** Mouse Look Input Action */
 	UPROPERTY(EditAnywhere, Category ="Input")
 	class UInputAction* MouseLookAction;
-	
+
+	/** One is picked at random for each step */
+	UPROPERTY(EditAnywhere, Category="Sound")
+	TArray<TObjectPtr<class USoundBase>> FootstepSounds;
+
+	/** Distance walked between footsteps */
+	UPROPERTY(EditAnywhere, Category="Sound", meta=(ClampMin=10, Units="cm"))
+	float FootstepInterval = 170.0f;
+
+	UPROPERTY(EditAnywhere, Category="Sound", meta=(ClampMin=0, ClampMax=2))
+	float FootstepVolume = 0.6f;
+
 public:
 	AKangnamLifeCharacter();
 
+	virtual void Tick(float DeltaSeconds) override;
+
 protected:
+
+	/** Distance walked since the last footstep */
+	float FootstepDistance = 0.0f;
 
 	/** Called from Input Actions for movement input */
 	void MoveInput(const FInputActionValue& Value);

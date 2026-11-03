@@ -80,6 +80,32 @@ def npc(npc_id, name, x, y, yaw, idle=None):
     return actor
 
 
+def student(index, x, y, idle, radius=1200.0):
+    """A student with no quest role who walks around its start point."""
+    actor = actors.spawn_actor_from_class(NPC_CLASS, unreal.Vector(x, y, 100.0), unreal.Rotator(0, 0, (index * 67) % 360))
+    actor.set_editor_property("display_name", "재학생")
+    line = unreal.KLDialogueLine()
+    line.set_editor_property("text", idle)
+    actor.set_editor_property("idle_dialogue", [line])
+    actor.set_editor_property("wander", True)
+    actor.set_editor_property("wander_radius", radius)
+    actor.set_actor_label("Student_%d" % index)
+    actor.set_folder_path("NPC/Students")
+    return actor
+
+
+def navigation_bounds(sx, sy, sz):
+    """Nav mesh volume over the whole campus; the nav mesh itself builds when the level starts."""
+    volume = actors.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(0, 0, sz / 2.0 - 100.0), unreal.Rotator(0, 0, 0))
+    _, extent = volume.get_actor_bounds(False)
+    if extent.x <= 0 or extent.y <= 0 or extent.z <= 0:
+        raise RuntimeError("NavMeshBoundsVolume has no brush")
+    volume.set_actor_scale3d(unreal.Vector(sx / (extent.x * 2.0), sy / (extent.y * 2.0), sz / (extent.z * 2.0)))
+    volume.set_actor_label("NavMeshBounds")
+    volume.set_folder_path("Navigation")
+    unreal.log("Nav bounds extent %s" % volume.get_actor_bounds(False)[1])
+
+
 def interactable(objective_id, name, prompt, x, y, size, ui=None, unavailable=""):
     z = size[2] / 2.0
     actor = actors.spawn_actor_from_class(OBJECT_CLASS, unreal.Vector(x, y, z), unreal.Rotator(0, 0, 0))
@@ -181,7 +207,9 @@ def build():
     npc("Professor", "교수님", 5150, 0, 180, "수업은 곧 시작합니다. 자리에 앉으세요.")
     for i, y in enumerate((-400, 0, 400)):
         box("Engineering_Desk%d" % i, (4500, y, 40), (120, 240, 80), WALL_MATERIAL, "Blockout/Engineering")
-    interactable("Seat_301", "빈자리", "자리에 앉기", 4300, 400, (60, 60, 50), unavailable="아직 수업 시간이 아니다.")
+    seat = interactable("Seat_301", "빈자리", "자리에 앉기", 4300, 400, (60, 60, 50), unavailable="아직 수업 시간이 아니다.")
+    seat.set_editor_property("sit_on_interact", True)
+    seat.set_editor_property("sit_look_at_id", "Professor")
 
     # tour-only buildings
     box("Gyeongcheon", (4500, 4500, 600), (1400, 1400, 1200))
@@ -190,6 +218,15 @@ def build():
     box("Shalom", (4500, -4500, 600), (1400, 1400, 1200))
     sign("SHALOM", 3750, -4500, 1300)
     area("Visit_Shalom", "샬롬관", 3550, -4500, (200, 400, 200))
+
+    # students walking around between the buildings
+    navigation_bounds(14000, 14000, 800)
+    student(1, -3000, 600, "오늘 수업 몇 시에 끝나?")
+    student(2, -2600, -900, "학식 뭐 먹지...")
+    student(3, -1500, 2600, "신입생이야? 반가워!")
+    student(4, 2200, 1600, "이공관은 저쪽 건물이야.")
+    student(5, 2000, -2000, "과제가 너무 많아...")
+    student(6, 1500, 3000, "도서관 자리 맡으러 가야지.")
 
     if not levels.save_current_level():
         raise RuntimeError("Could not save " + MAP_PATH)

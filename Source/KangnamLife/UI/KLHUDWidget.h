@@ -3,9 +3,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Blueprint/UserWidget.h"
 #include "Quest/KLQuestTypes.h"
 #include "UI/KLMenuButton.h"
+#include "UI/KLWidgetBase.h"
 #include "KLHUDWidget.generated.h"
 
 class UBorder;
@@ -24,7 +24,7 @@ DECLARE_MULTICAST_DELEGATE(FKLHUDEvent);
  *  The player controller decides what to show; this widget only displays it.
  */
 UCLASS()
-class KANGNAMLIFE_API UKLHUDWidget : public UUserWidget
+class KANGNAMLIFE_API UKLHUDWidget : public UKLWidgetBase
 {
 	GENERATED_BODY()
 
@@ -65,15 +65,11 @@ public:
 
 protected:
 
-	virtual void NativeOnInitialized() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+	virtual void BuildLayout() override;
 
 private:
 
-	void BuildLayout();
-
-	UTextBlock* NewText(const FText& Text, int32 Size, const FLinearColor& Color = FLinearColor::White, bool bBold = false);
-	UBorder* NewPanel(float Opacity, const FMargin& PanelPadding);
 	UCanvasPanelSlot* AddToRoot(UWidget* Widget, const FAnchors& Anchors, const FVector2D& Alignment, const FVector2D& Position);
 	UKLMenuButton* NewButton(const FText& Label, int32 Index);
 

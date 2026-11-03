@@ -14,25 +14,14 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
-#include "Styling/CoreStyle.h"
 
 #define LOCTEXT_NAMESPACE "KLHUDWidget"
 
 namespace
 {
-	const FLinearColor Accent(1.0f, 0.78f, 0.2f);
-	const FLinearColor Muted(0.6f, 0.6f, 0.6f);
+	using KLStyle::Accent;
+	using KLStyle::Muted;
 	constexpr float MessageDuration = 3.5f;
-}
-
-void UKLHUDWidget::NativeOnInitialized()
-{
-	Super::NativeOnInitialized();
-
-	if (WidgetTree && !WidgetTree->RootWidget)
-	{
-		BuildLayout();
-	}
 }
 
 void UKLHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -391,25 +380,6 @@ void UKLHUDWidget::ShowClearScreen(const TArray<FText>& Summary)
 	ClearPanel->SetVisibility(ESlateVisibility::Visible);
 }
 
-UTextBlock* UKLHUDWidget::NewText(const FText& Text, int32 Size, const FLinearColor& Color, bool bBold)
-{
-	UTextBlock* Block = WidgetTree->ConstructWidget<UTextBlock>();
-	Block->SetText(Text);
-	Block->SetFont(FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size));
-	Block->SetColorAndOpacity(FSlateColor(Color));
-	Block->SetShadowOffset(FVector2D(1.0f, 1.0f));
-	Block->SetShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.6f));
-	return Block;
-}
-
-UBorder* UKLHUDWidget::NewPanel(float Opacity, const FMargin& PanelPadding)
-{
-	UBorder* Panel = WidgetTree->ConstructWidget<UBorder>();
-	Panel->SetBrushColor(FLinearColor(0.02f, 0.03f, 0.06f, Opacity));
-	Panel->SetPadding(PanelPadding);
-	return Panel;
-}
-
 UCanvasPanelSlot* UKLHUDWidget::AddToRoot(UWidget* Widget, const FAnchors& Anchors, const FVector2D& Alignment, const FVector2D& Position)
 {
 	UCanvasPanelSlot* CanvasSlot = Root->AddChildToCanvas(Widget);
@@ -422,11 +392,7 @@ UCanvasPanelSlot* UKLHUDWidget::AddToRoot(UWidget* Widget, const FAnchors& Ancho
 
 UKLMenuButton* UKLHUDWidget::NewButton(const FText& Label, int32 Index)
 {
-	UKLMenuButton* Button = WidgetTree->ConstructWidget<UKLMenuButton>();
-	UTextBlock* Text = NewText(Label, 20, FLinearColor::Black, true);
-	Text->SetShadowOffset(FVector2D::ZeroVector);
-	Button->SetContent(Text);
-	Button->InitIndex(Index);
+	UKLMenuButton* Button = NewMenuButton(Label, Index);
 	Button->OnIndexClicked.AddUObject(this, &UKLHUDWidget::HandleFoodClicked);
 	return Button;
 }
