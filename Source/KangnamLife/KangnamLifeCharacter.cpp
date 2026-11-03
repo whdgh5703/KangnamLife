@@ -8,6 +8,7 @@
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Interaction/KLInteractionComponent.h"
 #include "KangnamLife.h"
 
 AKangnamLifeCharacter::AKangnamLifeCharacter()
@@ -32,6 +33,9 @@ AKangnamLifeCharacter::AKangnamLifeCharacter()
 	FirstPersonCameraComponent->bEnableFirstPersonScale = true;
 	FirstPersonCameraComponent->FirstPersonFieldOfView = 70.0f;
 	FirstPersonCameraComponent->FirstPersonScale = 0.6f;
+
+	// Create the interaction component
+	InteractionComponent = CreateDefaultSubobject<UKLInteractionComponent>(TEXT("Interaction"));
 
 	// configure the character comps
 	GetMesh()->SetOwnerNoSee(true);

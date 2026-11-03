@@ -1,0 +1,42 @@
+# 강남라이프 퀘스트 시스템 안내
+
+맵을 만들거나 고칠 때 알아야 할 내용만 정리했습니다.
+
+## 테스트 맵
+- `Content/KangnamLife/Maps/Lvl_TestCampus`는 상자로 만든 임시 캠퍼스입니다. 에디터와 게임 모두 이 맵으로 시작합니다.
+- 진짜 캠퍼스 맵이 나오면 아래 액터들을 그 맵에 옮겨 놓고, `Config/DefaultEngine.ini`의 시작 맵을 바꾸면 됩니다.
+- 테스트 맵은 `Scripts/BuildTestCampus.py`로 다시 만들 수 있습니다 (에디터 메뉴: 도구 > Python 스크립트 실행).
+
+## 맵에 놓는 액터 3종류
+퀘스트는 액터의 **ID**만 보고 진행됩니다. 모델을 바꿔도 ID만 같으면 그대로 동작합니다.
+
+| 액터 | 용도 | 설정할 값 |
+|---|---|---|
+| `KLNPC` | 말을 거는 사람 | `Npc Id`, `Display Name`(대화창 이름), `Idle Dialogue`(평소 대사) |
+| `KLInteractableActor` | E키로 쓰는 물건 | `Objective Id`, `Display Name`, `Prompt`(조준점 아래 문구), `Open UI`, `Unavailable Message` |
+| `KLAreaTrigger` | 들어가면 체크되는 구역 | `Area Id`, `Display Name`, 박스 크기 |
+
+`KLInteractableActor`의 메시는 디테일 패널의 `Mesh`에서 진짜 모델(컴퓨터, 책, 키오스크 등)로 바꾸면 됩니다.
+
+## 지금 쓰는 ID
+| 단계 | ID | 종류 |
+|---|---|---|
+| START | `Guide_Gate`, `Guide_Main` | NPC |
+| MISSION 01 | `Admin` (NPC), `Computer_Main` (물건, 시간표 UI) | |
+| MISSION 02 | `Visit_Main`, `Visit_Library`, `Visit_Engineering`, `Visit_Gyeongcheon`, `Visit_Shalom` | 구역 |
+| MISSION 03 | `Guide_Main` | NPC |
+| MISSION 04 | `Book_Major` (물건), `Librarian` (NPC) | |
+| MISSION 05 | `Kiosk` (물건, 메뉴 UI), `FoodCounter`, `Table` | 물건 |
+| MISSION 06 | `Room_301` (구역), `Seat_301` (물건) | |
+| MISSION 07 | `Gate_Exit` | 구역 |
+
+## 대사와 퀘스트 내용 고치기
+- 기본 대사와 순서는 `Source/KangnamLife/Quest/KLGameData.cpp`에 있습니다.
+- 코드를 건드리지 않고 고치려면: 콘텐츠 브라우저에서 **우클릭 > 기타 > 데이터 에셋 > KLGameData**로 에셋을 만들고, `Reset To Defaults` 버튼으로 기본값을 채운 뒤 수정합니다. 그다음 `BP_FirstPersonGameMode`의 `Game Data`에 그 에셋을 넣으면 됩니다.
+
+## 테스트용 콘솔 명령 (게임 중 ` 키)
+| 명령 | 하는 일 |
+|---|---|
+| `KLGoToObjective` | 지금 목표 앞으로 순간이동 |
+| `KLGoTo Librarian` | 해당 ID 앞으로 순간이동 |
+| `KLSkipStep` | 지금 단계를 바로 완료 |

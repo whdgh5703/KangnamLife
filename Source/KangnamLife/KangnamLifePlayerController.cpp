@@ -2,25 +2,45 @@
 
 
 #include "KangnamLifePlayerController.h"
+#include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
+#include "InputAction.h"
 #include "InputMappingContext.h"
 #include "KangnamLifeCameraManager.h"
+#include "KangnamLifeCharacter.h"
+#include "KangnamLifeGameMode.h"
 #include "Blueprint/UserWidget.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Interaction/KLInteractable.h"
+#include "Interaction/KLInteractionComponent.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Quest/KLGameData.h"
+#include "Quest/KLQuestSubsystem.h"
+#include "TimerManager.h"
+#include "UI/KLHUDWidget.h"
+#include "World/KLAreaTrigger.h"
 #include "KangnamLife.h"
 #include "Widgets/Input/SVirtualJoystick.h"
+
+#define LOCTEXT_NAMESPACE "KangnamLifePlayerController"
 
 AKangnamLifePlayerController::AKangnamLifePlayerController()
 {
 	// set the player camera manager class
 	PlayerCameraManagerClass = AKangnamLifeCameraManager::StaticClass();
+
+	HUDWidgetClass = UKLHUDWidget::StaticClass();
 }
 
 void AKangnamLifePlayerController::BeginPlay()
 {
 	Super::BeginPlay();
 
-	
+
 	// only spawn touch controls on local player controllers
 	if (ShouldUseTouchControls() && IsLocalPlayerController())
 	{
@@ -39,6 +59,45 @@ void AKangnamLifePlayerController::BeginPlay()
 		}
 
 	}
+
+	if (!IsLocalPlayerController())
+	{
+		return;
+	}
+
+	HUDWidget = CreateWidget<UKLHUDWidget>(this, HUDWidgetClass);
+	if (HUDWidget)
+	{
+		HUDWidget->AddToPlayerScreen(1);
+		HUDWidget->OnDialogueNext.AddUObject(this, &AKangnamLifePlayerController::AdvanceDialogue);
+		HUDWidget->OnFoodChosen.AddUObject(this, &AKangnamLifePlayerController::OnFoodChosen);
+		HUDWidget->OnQuitClicked.AddUObject(this, &AKangnamLifePlayerController::OnQuitClicked);
+	}
+	else
+	{
+		UE_LOG(LogKangnamLife, Error, TEXT("Could not spawn HUD widget."));
+		return;
+	}
+
+	if (UKLQuestSubsystem* Quest = GetQuest())
+	{
+		Quest->OnStepChanged.AddUObject(this, &AKangnamLifePlayerController::OnStepChanged);
+		Quest->OnChecklistChanged.AddUObject(this, &AKangnamLifePlayerController::RefreshQuestHUD);
+
+		const AKangnamLifeGameMode* GameMode = GetWorld()->GetAuthGameMode<AKangnamLifeGameMode>();
+		Quest->StartQuest(GameMode ? GameMode->GetGameData() : nullptr);
+	}
+}
+
+void AKangnamLifePlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UKLQuestSubsystem* Quest = GetQuest())
+	{
+		Quest->OnStepChanged.RemoveAll(this);
+		Quest->OnChecklistChanged.RemoveAll(this);
+	}
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void AKangnamLifePlayerController::SetupInputComponent()
@@ -48,6 +107,22 @@ void AKangnamLifePlayerController::SetupInputComponent()
 	// only add IMCs for local player controllers
 	if (IsLocalPlayerController())
 	{
+		// create the gameplay actions if they were not assigned in the editor
+		if (!InteractAction)
+		{
+			InteractAction = NewObject<UInputAction>(this, TEXT("IA_Interact"));
+		}
+		if (!TimetableAction)
+		{
+			TimetableAction = NewObject<UInputAction>(this, TEXT("IA_Timetable"));
+		}
+		if (!GameplayMappingContext)
+		{
+			GameplayMappingContext = NewObject<UInputMappingContext>(this, TEXT("IMC_KangnamLife"));
+			GameplayMappingContext->MapKey(InteractAction, EKeys::E);
+			GameplayMappingContext->MapKey(TimetableAction, EKeys::Tab);
+		}
+
 		// Add Input Mapping Context
 		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
 		{
@@ -64,9 +139,17 @@ void AKangnamLifePlayerController::SetupInputComponent()
 					Subsystem->AddMappingContext(CurrentContext, 0);
 				}
 			}
+
+			Subsystem->AddMappingContext(GameplayMappingContext, 1);
+		}
+
+		if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(InputComponent))
+		{
+			EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &AKangnamLifePlayerController::OnInteractPressed);
+			EnhancedInputComponent->BindAction(TimetableAction, ETriggerEvent::Started, this, &AKangnamLifePlayerController::OnTimetablePressed);
 		}
 	}
-	
+
 }
 
 bool AKangnamLifePlayerController::ShouldUseTouchControls() const
@@ -74,3 +157,560 @@ bool AKangnamLifePlayerController::ShouldUseTouchControls() const
 	// are we on a mobile platform? Should we force touch?
 	return SVirtualJoystick::ShouldDisplayTouchInterface() || bForceTouchControls;
 }
+
+void AKangnamLifePlayerController::PlayerTick(float DeltaTime)
+{
+	Super::PlayerTick(DeltaTime);
+
+	if (HUDWidget && UIMode != EKLUIMode::Cleared)
+	{
+		UpdatePrompt();
+		UpdateMarker();
+	}
+}
+
+EKLReportResult AKangnamLifePlayerController::ReportObjective(EKLObjectiveType Type, FName Id, const FText& SourceName)
+{
+	UKLQuestSubsystem* Quest = GetQuest();
+	if (!Quest || UIMode == EKLUIMode::Cleared)
+	{
+		return EKLReportResult::Ignored;
+	}
+
+	const FKLQuestStep* Step = Quest->GetCurrentStep();
+	const EKLReportResult Result = Quest->Report(Type, Id);
+
+	if (Result == EKLReportResult::MissingItems)
+	{
+		ShowDialogue(Step->MissingItemsDialogue, SourceName);
+	}
+	else if (Result == EKLReportResult::Completed)
+	{
+		RunCompletion(SourceName);
+	}
+
+	return Result;
+}
+
+void AKangnamLifePlayerController::ShowDialogue(const TArray<FKLDialogueLine>& Lines, const FText& DefaultSpeaker, TFunction<void()> OnFinished)
+{
+	if (Lines.Num() == 0 || !HUDWidget)
+	{
+		if (OnFinished)
+		{
+			OnFinished();
+		}
+		return;
+	}
+
+	DialogueLines = Lines;
+	DialogueIndex = 0;
+	DialogueSpeaker = DefaultSpeaker;
+	OnDialogueFinished = MoveTemp(OnFinished);
+
+	SetUIMode(EKLUIMode::Dialogue);
+	ShowCurrentDialogueLine();
+}
+
+bool AKangnamLifePlayerController::OpenInteractionUI(EKLInteractUI UI, FName ObjectiveId, const FText& SourceName)
+{
+	UKLQuestSubsystem* Quest = GetQuest();
+	if (!Quest || !HUDWidget || UIMode != EKLUIMode::None)
+	{
+		return false;
+	}
+
+	const bool bIsTarget = Quest->IsCurrentTarget(EKLObjectiveType::Interact, ObjectiveId);
+
+	switch (UI)
+	{
+	case EKLInteractUI::Timetable:
+		// the computer always shows the timetable; it only counts while it is the objective
+		OpenTimetable(bIsTarget ? ObjectiveId : NAME_None, SourceName);
+		return true;
+
+	case EKLInteractUI::FoodMenu:
+		if (!bIsTarget)
+		{
+			return false;
+		}
+		PendingObjectiveId = ObjectiveId;
+		PendingSourceName = SourceName;
+		HUDWidget->ShowFoodMenu(Quest->GetGameData()->FoodMenu);
+		SetUIMode(EKLUIMode::FoodMenu);
+		return true;
+
+	default:
+		return false;
+	}
+}
+
+void AKangnamLifePlayerController::ShowMessage(const FText& Message)
+{
+	if (HUDWidget)
+	{
+		HUDWidget->ShowMessage(Message);
+	}
+}
+
+void AKangnamLifePlayerController::OnInteractPressed()
+{
+	switch (UIMode)
+	{
+	case EKLUIMode::None:
+		if (const AKangnamLifeCharacter* PlayerCharacter = Cast<AKangnamLifeCharacter>(GetPawn()))
+		{
+			PlayerCharacter->GetInteractionComponent()->TryInteract();
+		}
+		break;
+
+	case EKLUIMode::Dialogue:
+		AdvanceDialogue();
+		break;
+
+	case EKLUIMode::Timetable:
+		CloseTimetable();
+		break;
+
+	default:
+		break;
+	}
+}
+
+void AKangnamLifePlayerController::OnTimetablePressed()
+{
+	const UKLQuestSubsystem* Quest = GetQuest();
+
+	if (UIMode == EKLUIMode::Timetable)
+	{
+		CloseTimetable();
+	}
+	else if (UIMode == EKLUIMode::None && Quest && Quest->HasItem(KLItems::Timetable))
+	{
+		OpenTimetable(NAME_None, FText::GetEmpty());
+	}
+}
+
+void AKangnamLifePlayerController::SetUIMode(EKLUIMode NewMode)
+{
+	const bool bWasBlocking = UIMode != EKLUIMode::None;
+	const bool bBlocking = NewMode != EKLUIMode::None;
+	UIMode = NewMode;
+
+	if (bWasBlocking != bBlocking)
+	{
+		SetIgnoreMoveInput(bBlocking);
+		SetIgnoreLookInput(bBlocking);
+	}
+
+	// dialogue and menus have buttons, so they need the mouse cursor
+	const bool bWantsCursor = NewMode == EKLUIMode::Dialogue || NewMode == EKLUIMode::FoodMenu || NewMode == EKLUIMode::Cleared;
+	if (bWantsCursor)
+	{
+		FInputModeGameAndUI InputMode;
+		InputMode.SetHideCursorDuringCapture(false);
+		SetInputMode(InputMode);
+	}
+	else
+	{
+		SetInputMode(FInputModeGameOnly());
+	}
+	SetShowMouseCursor(bWantsCursor);
+}
+
+void AKangnamLifePlayerController::ShowCurrentDialogueLine()
+{
+	const FKLDialogueLine& Line = DialogueLines[DialogueIndex];
+	HUDWidget->ShowDialogueLine(Line.Speaker.IsEmpty() ? DialogueSpeaker : Line.Speaker, Line.Text);
+}
+
+void AKangnamLifePlayerController::AdvanceDialogue()
+{
+	if (UIMode != EKLUIMode::Dialogue)
+	{
+		return;
+	}
+
+	++DialogueIndex;
+	if (DialogueLines.IsValidIndex(DialogueIndex))
+	{
+		ShowCurrentDialogueLine();
+		return;
+	}
+
+	HUDWidget->HideDialogue();
+	DialogueLines.Reset();
+	SetUIMode(EKLUIMode::None);
+
+	// the callback may start another dialogue, so clear ours first
+	TFunction<void()> Callback = MoveTemp(OnDialogueFinished);
+	OnDialogueFinished = nullptr;
+	if (Callback)
+	{
+		Callback();
+	}
+}
+
+void AKangnamLifePlayerController::OpenTimetable(FName PendingId, const FText& SourceName)
+{
+	PendingObjectiveId = PendingId;
+	PendingSourceName = SourceName;
+	HUDWidget->ShowTimetable(GetQuest()->GetGameData()->Timetable);
+	SetUIMode(EKLUIMode::Timetable);
+}
+
+void AKangnamLifePlayerController::CloseTimetable()
+{
+	HUDWidget->HideTimetable();
+	SetUIMode(EKLUIMode::None);
+	ReportPendingObjective();
+}
+
+void AKangnamLifePlayerController::OnFoodChosen(int32 Index)
+{
+	if (UIMode != EKLUIMode::FoodMenu)
+	{
+		return;
+	}
+
+	HUDWidget->HideFoodMenu();
+	SetUIMode(EKLUIMode::None);
+
+	const TArray<FText>& Menu = GetQuest()->GetGameData()->FoodMenu;
+	if (Menu.IsValidIndex(Index))
+	{
+		ShowMessage(FText::Format(LOCTEXT("Ordered", "주문 완료: {0}"), Menu[Index]));
+	}
+
+	ReportPendingObjective();
+}
+
+void AKangnamLifePlayerController::OnQuitClicked()
+{
+	UKismetSystemLibrary::QuitGame(this, this, EQuitPreference::Quit, false);
+}
+
+void AKangnamLifePlayerController::ReportPendingObjective()
+{
+	if (PendingObjectiveId.IsNone())
+	{
+		return;
+	}
+
+	const FName Id = PendingObjectiveId;
+	PendingObjectiveId = NAME_None;
+	ReportObjective(EKLObjectiveType::Interact, Id, PendingSourceName);
+}
+
+void AKangnamLifePlayerController::RunCompletion(const FText& SourceName)
+{
+	const FKLQuestStep Step = *GetQuest()->GetCurrentStep();
+	TWeakObjectPtr<AKangnamLifePlayerController> WeakThis(this);
+
+	ShowDialogue(Step.Dialogue, SourceName, [WeakThis, Step]()
+	{
+		AKangnamLifePlayerController* Self = WeakThis.Get();
+		if (!Self)
+		{
+			return;
+		}
+
+		if (Step.bEndsGame)
+		{
+			Self->FinishGame();
+			return;
+		}
+
+		auto Advance = [WeakThis, Step]()
+		{
+			if (AKangnamLifePlayerController* Controller = WeakThis.Get())
+			{
+				Controller->ShowMessage(Step.CompleteMessage);
+				Controller->GetQuest()->CompleteCurrentStep();
+			}
+		};
+
+		if (Step.bFadeOnComplete)
+		{
+			Self->PlayFade(Advance);
+		}
+		else
+		{
+			Advance();
+		}
+	});
+}
+
+void AKangnamLifePlayerController::PlayFade(TFunction<void()> OnBlack)
+{
+	SetUIMode(EKLUIMode::Fading);
+	PlayerCameraManager->StartCameraFade(0.0f, 1.0f, FadeDuration, FLinearColor::Black, false, true);
+
+	GetWorldTimerManager().SetTimer(FadeTimer, FTimerDelegate::CreateWeakLambda(this, [this, OnBlack]()
+	{
+		if (OnBlack)
+		{
+			OnBlack();
+		}
+
+		GetWorldTimerManager().SetTimer(FadeTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			PlayerCameraManager->StartCameraFade(1.0f, 0.0f, FadeDuration, FLinearColor::Black, false, false);
+			if (UIMode == EKLUIMode::Fading)
+			{
+				SetUIMode(EKLUIMode::None);
+			}
+		}), FadeHoldTime, false);
+	}), FadeDuration, false);
+}
+
+void AKangnamLifePlayerController::FinishGame()
+{
+	SetUIMode(EKLUIMode::Cleared);
+	HUDWidget->SetPrompt(FText::GetEmpty());
+	HUDWidget->SetMarker(false, FVector2D::ZeroVector, FText::GetEmpty(), false);
+
+	if (const ACharacter* PlayerCharacter = Cast<ACharacter>(GetPawn()))
+	{
+		PlayerCharacter->GetCharacterMovement()->StopMovementImmediately();
+	}
+
+	const float ClearFadeDuration = FadeDuration * 2.5f;
+	PlayerCameraManager->StartCameraFade(0.0f, 1.0f, ClearFadeDuration, FLinearColor::Black, false, true);
+
+	UKLQuestSubsystem* Quest = GetQuest();
+	const TArray<FText> Summary = Quest->GetGameData()->ClearSummary;
+	Quest->CompleteCurrentStep();
+
+	GetWorldTimerManager().SetTimer(FadeTimer, FTimerDelegate::CreateWeakLambda(this, [this, Summary]()
+	{
+		HUDWidget->ShowClearScreen(Summary);
+	}), ClearFadeDuration, false);
+}
+
+void AKangnamLifePlayerController::OnStepChanged()
+{
+	RefreshQuestHUD();
+
+	if (const FKLQuestStep* Step = GetQuest()->GetCurrentStep())
+	{
+		ShowMessage(Step->StartMessage);
+	}
+}
+
+void AKangnamLifePlayerController::RefreshQuestHUD()
+{
+	const UKLQuestSubsystem* Quest = GetQuest();
+	if (!HUDWidget || !Quest)
+	{
+		return;
+	}
+
+	HUDWidget->SetTimetableHintVisible(Quest->HasItem(KLItems::Timetable));
+
+	const FKLQuestStep* Step = Quest->GetCurrentStep();
+	if (!Step)
+	{
+		HUDWidget->SetObjective(FText::GetEmpty(), FText::GetEmpty());
+		HUDWidget->HideChecklist();
+		return;
+	}
+
+	HUDWidget->SetObjective(Step->MissionLabel, Step->Objective);
+
+	if (Step->Type == EKLObjectiveType::VisitAll)
+	{
+		TArray<FText> Names;
+		TArray<bool> Checked;
+		for (const FKLQuestTarget& Target : Step->Targets)
+		{
+			Names.Add(Target.DisplayName);
+			Checked.Add(Quest->IsVisited(Target.Id));
+		}
+
+		const FText Title = FText::Format(LOCTEXT("TourTitle", "탐방 목록 {0}/{1}"), Quest->GetVisitedCount(), Step->Targets.Num());
+		HUDWidget->SetChecklist(Title, Names, Checked);
+	}
+	else
+	{
+		HUDWidget->HideChecklist();
+	}
+}
+
+void AKangnamLifePlayerController::UpdatePrompt()
+{
+	FText Prompt;
+
+	if (UIMode == EKLUIMode::None)
+	{
+		if (const AKangnamLifeCharacter* PlayerCharacter = Cast<AKangnamLifeCharacter>(GetPawn()))
+		{
+			if (AActor* Focused = PlayerCharacter->GetInteractionComponent()->GetFocusedActor())
+			{
+				Prompt = IKLInteractable::Execute_GetInteractionPrompt(Focused);
+			}
+		}
+	}
+
+	HUDWidget->SetPrompt(Prompt);
+}
+
+void AKangnamLifePlayerController::UpdateMarker()
+{
+	const UKLQuestSubsystem* Quest = GetQuest();
+	const FKLQuestStep* Step = Quest ? Quest->GetCurrentStep() : nullptr;
+	const APawn* PlayerPawn = GetPawn();
+
+	if (!Step || !PlayerPawn || UIMode != EKLUIMode::None)
+	{
+		HUDWidget->SetMarker(false, FVector2D::ZeroVector, FText::GetEmpty(), false);
+		return;
+	}
+
+	// point at the nearest target that still counts
+	const FVector PawnLocation = PlayerPawn->GetActorLocation();
+	const FKLQuestTarget* BestTarget = nullptr;
+	FVector BestLocation = FVector::ZeroVector;
+	float BestDistance = TNumericLimits<float>::Max();
+
+	for (const FKLQuestTarget& Target : Step->Targets)
+	{
+		const AActor* TargetActor = Quest->FindTarget(Target.Id);
+		if (!TargetActor || Quest->IsVisited(Target.Id))
+		{
+			continue;
+		}
+
+		FVector Origin;
+		FVector Extent;
+		TargetActor->GetActorBounds(false, Origin, Extent);
+		const FVector Location = Origin + FVector(0.0f, 0.0f, Extent.Z + 20.0f);
+		const float Distance = FVector::Dist(PawnLocation, Location);
+
+		if (Distance < BestDistance)
+		{
+			BestTarget = &Target;
+			BestLocation = Location;
+			BestDistance = Distance;
+		}
+	}
+
+	if (!BestTarget || BestDistance < MarkerHideDistance)
+	{
+		HUDWidget->SetMarker(false, FVector2D::ZeroVector, FText::GetEmpty(), false);
+		return;
+	}
+
+	int32 ViewportX = 0;
+	int32 ViewportY = 0;
+	GetViewportSize(ViewportX, ViewportY);
+	if (ViewportX <= 0 || ViewportY <= 0)
+	{
+		return;
+	}
+
+	FVector ViewLocation;
+	FRotator ViewRotation;
+	GetPlayerViewPoint(ViewLocation, ViewRotation);
+
+	// target direction in camera space: X forward, Y right, Z up
+	const FVector Local = ViewRotation.UnrotateVector(BestLocation - ViewLocation);
+	const FVector2D Size(ViewportX, ViewportY);
+	const FVector2D Center = Size * 0.5f;
+	const float Margin = 60.0f;
+
+	FVector2D ScreenPosition = FVector2D::ZeroVector;
+	bool bOnScreen = Local.X > 1.0f && ProjectWorldLocationToScreen(BestLocation, ScreenPosition, true);
+	bOnScreen = bOnScreen && ScreenPosition.X > Margin && ScreenPosition.X < Size.X - Margin && ScreenPosition.Y > Margin && ScreenPosition.Y < Size.Y - Margin;
+
+	if (!bOnScreen)
+	{
+		// clamp to the screen edge in the target's direction
+		FVector2D Direction(Local.Y, -Local.Z);
+		if (Direction.IsNearlyZero())
+		{
+			Direction = FVector2D(0.0f, 1.0f);
+		}
+		const float ScaleX = FMath::Abs(Direction.X) > KINDA_SMALL_NUMBER ? (Center.X - Margin) / FMath::Abs(Direction.X) : TNumericLimits<float>::Max();
+		const float ScaleY = FMath::Abs(Direction.Y) > KINDA_SMALL_NUMBER ? (Center.Y - Margin) / FMath::Abs(Direction.Y) : TNumericLimits<float>::Max();
+		ScreenPosition = Center + Direction * FMath::Min(ScaleX, ScaleY);
+	}
+
+	const float ViewportScale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), KINDA_SMALL_NUMBER);
+	const FText Label = FText::Format(LOCTEXT("MarkerLabel", "{0}  {1}m"), BestTarget->DisplayName, FText::AsNumber(FMath::RoundToInt(BestDistance / 100.0f)));
+	HUDWidget->SetMarker(true, ScreenPosition / ViewportScale, Label, bOnScreen);
+}
+
+void AKangnamLifePlayerController::KLGoTo(FName Id)
+{
+	const UKLQuestSubsystem* Quest = GetQuest();
+	const AActor* Target = Quest ? Quest->FindTarget(Id) : nullptr;
+	APawn* PlayerPawn = GetPawn();
+	if (!Target || !PlayerPawn)
+	{
+		UE_LOG(LogKangnamLife, Warning, TEXT("KLGoTo: no target with id %s"), *Id.ToString());
+		return;
+	}
+
+	FVector Origin;
+	FVector Extent;
+	Target->GetActorBounds(false, Origin, Extent);
+
+	// stand in front of NPCs and on the open (-X) side of objects; walk into areas
+	FVector Destination = Origin;
+	if (!Target->IsA<AKLAreaTrigger>())
+	{
+		const FVector Front = Target->IsA<ACharacter>() ? Target->GetActorForwardVector().GetSafeNormal2D() : FVector(-1.0f, 0.0f, 0.0f);
+		const float HalfDepth = FMath::Abs(Front.X) * Extent.X + FMath::Abs(Front.Y) * Extent.Y;
+		Destination = Origin + Front * (HalfDepth + 120.0f);
+	}
+	Destination.Z = Origin.Z - Extent.Z + PlayerPawn->GetSimpleCollisionHalfHeight() + 5.0f;
+
+	PlayerPawn->SetActorLocation(Destination, false, nullptr, ETeleportType::TeleportPhysics);
+	SetControlRotation((Origin - PlayerPawn->GetPawnViewLocation()).Rotation());
+}
+
+void AKangnamLifePlayerController::KLGoToObjective()
+{
+	const UKLQuestSubsystem* Quest = GetQuest();
+	const FKLQuestStep* Step = Quest ? Quest->GetCurrentStep() : nullptr;
+	if (!Step)
+	{
+		return;
+	}
+
+	for (const FKLQuestTarget& Target : Step->Targets)
+	{
+		if (!Quest->IsVisited(Target.Id))
+		{
+			KLGoTo(Target.Id);
+			return;
+		}
+	}
+}
+
+void AKangnamLifePlayerController::KLSkipStep()
+{
+	UKLQuestSubsystem* Quest = GetQuest();
+	if (!Quest || !Quest->GetCurrentStep() || UIMode != EKLUIMode::None)
+	{
+		return;
+	}
+
+	if (Quest->GetCurrentStep()->bEndsGame)
+	{
+		FinishGame();
+	}
+	else
+	{
+		Quest->CompleteCurrentStep();
+	}
+}
+
+UKLQuestSubsystem* AKangnamLifePlayerController::GetQuest() const
+{
+	const UGameInstance* GameInstance = GetGameInstance();
+	return GameInstance ? GameInstance->GetSubsystem<UKLQuestSubsystem>() : nullptr;
+}
+
+#undef LOCTEXT_NAMESPACE

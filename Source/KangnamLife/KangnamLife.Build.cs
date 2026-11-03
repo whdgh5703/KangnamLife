@@ -18,19 +18,14 @@ public class KangnamLife : ModuleRules
 			"StateTreeModule",
 			"GameplayStateTreeModule",
 			"UMG",
-			"Slate"
+			"Slate",
+			"SlateCore"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });
 
 		PublicIncludePaths.AddRange(new string[] {
-			"KangnamLife",
-			"KangnamLife/Variant_Horror",
-			"KangnamLife/Variant_Horror/UI",
-			"KangnamLife/Variant_Shooter",
-			"KangnamLife/Variant_Shooter/AI",
-			"KangnamLife/Variant_Shooter/UI",
-			"KangnamLife/Variant_Shooter/Weapons"
+			"KangnamLife"
 		});
 
 		// Uncomment if you are using Slate UI
