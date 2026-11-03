@@ -42,11 +42,14 @@
 - 게임을 켜면 **타이틀 화면**(게임 시작 / 설정 / 게임 종료)이 먼저 나옵니다.
 - 게임 중 **ESC**를 누르면 일시정지 메뉴(계속하기 / 처음부터 / 설정 / 게임 종료)가 열립니다.
   에디터의 Play에서는 ESC가 플레이를 끝내버리므로 **P**를 누르세요.
+- **Shift**를 누르고 있으면 달립니다. 걷기/달리기 속도는 `BP_FirstPersonCharacter`의 `Walk Speed`(300), `Run Speed`(600)입니다.
 - 설정: 마우스 감도, 소리 크기, 밝기. 값은 저장되어 다음 실행 때도 유지됩니다.
 - 타이틀 화면을 건너뛰고 바로 테스트하려면 `BP_FirstPersonPlayerController`의 `Show Title Screen`을 끄면 됩니다.
 
 ## 소리 바꾸기
-- 지금 소리는 `Scripts/GenerateSounds.py`가 만든 임시 소리입니다 (`Content/KangnamLife/Audio`).
+- UI 소리(클릭, 체크, 단계 완료, 클리어)는 `Scripts/GenerateSounds.py`가 만든 임시 소리입니다 (`Content/KangnamLife/Audio`).
+- 발소리(`S_Footstep_01~05`)는 실제 녹음입니다. Kenney의 "Impact Sounds"(CC0, 자유롭게 사용 가능) 콘크리트 발소리이고, 라이선스는 `SourceAssets/Audio/Footsteps_Kenney_License.txt`에 있습니다.
+  같은 팩에 나무·카펫·잔디·눈 바닥 발소리도 있습니다.
 - 진짜 소리로 바꾸려면: 같은 이름으로 다시 임포트해서 덮어쓰거나,
   `BP_FirstPersonPlayerController`의 **Sound** 항목(클릭, 체크, 단계 완료, 클리어)과
   `BP_FirstPersonCharacter`의 **Footstep Sounds**에 새 소리를 넣으면 됩니다.

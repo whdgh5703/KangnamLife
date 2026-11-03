@@ -60,20 +60,42 @@ protected:
 
 	/** Distance walked between footsteps */
 	UPROPERTY(EditAnywhere, Category="Sound", meta=(ClampMin=10, Units="cm"))
-	float FootstepInterval = 170.0f;
+	float FootstepInterval = 150.0f;
+
+	/** Distance run between footsteps while holding the run key */
+	UPROPERTY(EditAnywhere, Category="Sound", meta=(ClampMin=10, Units="cm"))
+	float RunFootstepInterval = 210.0f;
 
 	UPROPERTY(EditAnywhere, Category="Sound", meta=(ClampMin=0, ClampMax=2))
 	float FootstepVolume = 0.6f;
+
+	/** Speed without the run key */
+	UPROPERTY(EditAnywhere, Category="Movement", meta=(ClampMin=0, Units="cm/s"))
+	float WalkSpeed = 300.0f;
+
+	/** Speed while holding the run key (Shift) */
+	UPROPERTY(EditAnywhere, Category="Movement", meta=(ClampMin=0, Units="cm/s"))
+	float RunSpeed = 600.0f;
 
 public:
 	AKangnamLifeCharacter();
 
 	virtual void Tick(float DeltaSeconds) override;
 
+	/** Switches between walking and running speed */
+	void SetRunning(bool bNewRunning);
+
 protected:
 
 	/** Distance walked since the last footstep */
 	float FootstepDistance = 0.0f;
+
+	/** Footstep played last, so the next one is a different sample */
+	int32 LastFootstepIndex = INDEX_NONE;
+
+	bool bRunning = false;
+
+	virtual void BeginPlay() override;
 
 	/** Called from Input Actions for movement input */
 	void MoveInput(const FInputActionValue& Value);

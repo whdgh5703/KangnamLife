@@ -178,6 +178,10 @@ void AKangnamLifePlayerController::SetupInputComponent()
 			PauseAction = NewObject<UInputAction>(this, TEXT("IA_Pause"));
 			PauseAction->bTriggerWhenPaused = true;
 		}
+		if (!RunAction)
+		{
+			RunAction = NewObject<UInputAction>(this, TEXT("IA_Run"));
+		}
 		if (!GameplayMappingContext)
 		{
 			GameplayMappingContext = NewObject<UInputMappingContext>(this, TEXT("IMC_KangnamLife"));
@@ -185,6 +189,8 @@ void AKangnamLifePlayerController::SetupInputComponent()
 			GameplayMappingContext->MapKey(TimetableAction, EKeys::Tab);
 			GameplayMappingContext->MapKey(PauseAction, EKeys::Escape);
 			GameplayMappingContext->MapKey(PauseAction, EKeys::P);
+			GameplayMappingContext->MapKey(RunAction, EKeys::LeftShift);
+			GameplayMappingContext->MapKey(RunAction, EKeys::RightShift);
 		}
 
 		// Add Input Mapping Context
@@ -212,9 +218,27 @@ void AKangnamLifePlayerController::SetupInputComponent()
 			EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &AKangnamLifePlayerController::OnInteractPressed);
 			EnhancedInputComponent->BindAction(TimetableAction, ETriggerEvent::Started, this, &AKangnamLifePlayerController::OnTimetablePressed);
 			EnhancedInputComponent->BindAction(PauseAction, ETriggerEvent::Started, this, &AKangnamLifePlayerController::OnPausePressed);
+			EnhancedInputComponent->BindAction(RunAction, ETriggerEvent::Started, this, &AKangnamLifePlayerController::OnRunPressed);
+			EnhancedInputComponent->BindAction(RunAction, ETriggerEvent::Completed, this, &AKangnamLifePlayerController::OnRunReleased);
 		}
 	}
 
+}
+
+void AKangnamLifePlayerController::OnRunPressed()
+{
+	if (AKangnamLifeCharacter* PlayerCharacter = Cast<AKangnamLifeCharacter>(GetPawn()))
+	{
+		PlayerCharacter->SetRunning(true);
+	}
+}
+
+void AKangnamLifePlayerController::OnRunReleased()
+{
+	if (AKangnamLifeCharacter* PlayerCharacter = Cast<AKangnamLifeCharacter>(GetPawn()))
+	{
+		PlayerCharacter->SetRunning(false);
+	}
 }
 
 bool AKangnamLifePlayerController::ShouldUseTouchControls() const

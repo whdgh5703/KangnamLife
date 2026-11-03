@@ -51,18 +51,38 @@ AKangnamLifeCharacter::AKangnamLifeCharacter()
 	GetCharacterMovement()->BrakingDecelerationFalling = 1500.0f;
 	GetCharacterMovement()->AirControl = 0.5f;
 
-	// placeholder footsteps made by Scripts/GenerateSounds.py
+	// a walk around campus, not the template's jog; gentler start and stop so it does not feel like sliding
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	GetCharacterMovement()->MaxAcceleration = 1000.0f;
+	GetCharacterMovement()->BrakingDecelerationWalking = 1200.0f;
+
+	// recorded concrete footsteps (Kenney Impact Sounds, CC0), see SourceAssets/Audio
 	static ConstructorHelpers::FObjectFinder<USoundBase> Step1(TEXT("/Game/KangnamLife/Audio/S_Footstep_01.S_Footstep_01"));
 	static ConstructorHelpers::FObjectFinder<USoundBase> Step2(TEXT("/Game/KangnamLife/Audio/S_Footstep_02.S_Footstep_02"));
 	static ConstructorHelpers::FObjectFinder<USoundBase> Step3(TEXT("/Game/KangnamLife/Audio/S_Footstep_03.S_Footstep_03"));
 	static ConstructorHelpers::FObjectFinder<USoundBase> Step4(TEXT("/Game/KangnamLife/Audio/S_Footstep_04.S_Footstep_04"));
-	for (USoundBase* Sound : { Step1.Object, Step2.Object, Step3.Object, Step4.Object })
+	static ConstructorHelpers::FObjectFinder<USoundBase> Step5(TEXT("/Game/KangnamLife/Audio/S_Footstep_05.S_Footstep_05"));
+	for (USoundBase* Sound : { Step1.Object, Step2.Object, Step3.Object, Step4.Object, Step5.Object })
 	{
 		if (Sound)
 		{
 			FootstepSounds.Add(Sound);
 		}
 	}
+}
+
+void AKangnamLifeCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// WalkSpeed may have been changed on the blueprint
+	SetRunning(false);
+}
+
+void AKangnamLifeCharacter::SetRunning(bool bNewRunning)
+{
+	bRunning = bNewRunning;
+	GetCharacterMovement()->MaxWalkSpeed = bRunning ? RunSpeed : WalkSpeed;
 }
 
 void AKangnamLifeCharacter::Tick(float DeltaSeconds)
@@ -76,11 +96,19 @@ void AKangnamLifeCharacter::Tick(float DeltaSeconds)
 	}
 
 	FootstepDistance += GetVelocity().Size2D() * DeltaSeconds;
-	if (FootstepDistance >= FootstepInterval)
+	if (FootstepDistance >= (bRunning ? RunFootstepInterval : FootstepInterval))
 	{
 		FootstepDistance = 0.0f;
-		USoundBase* Sound = FootstepSounds[FMath::RandRange(0, FootstepSounds.Num() - 1)];
-		UGameplayStatics::PlaySound2D(this, Sound, FootstepVolume, FMath::FRandRange(0.92f, 1.08f));
+
+		// never the same sample twice in a row, it is what makes steps sound mechanical
+		int32 Index = FMath::RandRange(0, FootstepSounds.Num() - 1);
+		if (Index == LastFootstepIndex && FootstepSounds.Num() > 1)
+		{
+			Index = (Index + FMath::RandRange(1, FootstepSounds.Num() - 1)) % FootstepSounds.Num();
+		}
+		LastFootstepIndex = Index;
+
+		UGameplayStatics::PlaySound2D(this, FootstepSounds[Index], FootstepVolume * (bRunning ? 1.25f : 1.0f) * FMath::FRandRange(0.8f, 1.0f), FMath::FRandRange(0.95f, 1.05f));
 	}
 }
 

@@ -102,6 +102,10 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Input")
 	TObjectPtr<UInputAction> PauseAction;
 
+	/** Run while held (Shift). Created at runtime if not set. */
+	UPROPERTY(EditAnywhere, Category="Input")
+	TObjectPtr<UInputAction> RunAction;
+
 	/** Mobile controls widget to spawn */
 	UPROPERTY(EditAnywhere, Category="Input|Touch Controls")
 	TSubclassOf<UUserWidget> MobileControlsWidgetClass;
@@ -178,6 +182,8 @@ private:
 	void OnInteractPressed();
 	void OnTimetablePressed();
 	void OnPausePressed();
+	void OnRunPressed();
+	void OnRunReleased();
 
 	void StartGame();
 	void OpenPauseMenu();

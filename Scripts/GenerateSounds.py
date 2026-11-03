@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
 """
-Makes the placeholder sounds (UI click, checklist chime, step complete, clear fanfare, footsteps)
+Makes the placeholder UI sounds (click, checklist chime, step complete, clear fanfare)
 as WAV files in SourceAssets/Audio, then imports them to /Game/KangnamLife/Audio when run inside Unreal.
 Replace the assets with real sounds later; keep the asset names and the game picks them up.
+The footsteps (S_Footstep_*.ogg) are real recordings, Kenney "Impact Sounds" (CC0), imported as they are.
 
 Plain Python works too (only writes the WAVs):  python Scripts/GenerateSounds.py
 """
 
+import glob
 import math
 import os
-import random
 import struct
 import wave
 
@@ -43,22 +44,6 @@ def mix(*parts):
     return out
 
 
-def footstep(seed):
-    """A soft thud: low sine plus filtered noise, both fading fast."""
-    rng = random.Random(seed)
-    count = int(RATE * 0.12)
-    cutoff = rng.uniform(0.08, 0.16)
-    thump = rng.uniform(70.0, 110.0)
-    low = 0.0
-    samples = []
-    for i in range(count):
-        t = i / RATE
-        low += cutoff * (rng.uniform(-1.0, 1.0) - low)
-        env = math.exp(-38.0 * t) * min(1.0, i / (RATE * 0.002))
-        samples.append(env * (0.9 * low + 0.45 * math.sin(2 * math.pi * thump * t)))
-    return samples
-
-
 def write(name, samples):
     peak = max(1e-6, max(abs(s) for s in samples))
     gain = min(1.0, 0.89 / peak)
@@ -83,8 +68,6 @@ def generate():
                        (0.3, tone(g5, 0.4, 0.3, 6.0)), (0.45, tone(c6, 1.6, 0.3, 2.0)),
                        (0.45, tone(g5, 1.6, 0.2, 2.0)), (0.45, tone(e5, 1.6, 0.2, 2.0))),
     }
-    for i in range(4):
-        sounds["S_Footstep_%02d" % (i + 1)] = footstep(i + 7)
     return [write(name, samples) for name, samples in sounds.items()]
 
 
@@ -112,4 +95,4 @@ if __name__ == "__main__":
     except ImportError:
         pass
     else:
-        import_to_unreal(written)
+        import_to_unreal(written + sorted(glob.glob(os.path.join(OUT_DIR, "S_Footstep_*.ogg"))))

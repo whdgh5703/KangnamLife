@@ -80,7 +80,7 @@ UWidget* UKLMenuWidget::BuildTitlePage()
 	ButtonSlot->SetHorizontalAlignment(HAlign_Center);
 	ButtonSlot->SetPadding(FMargin(0.0f, 48.0f, 0.0f, 32.0f));
 
-	Box->AddChildToVerticalBox(NewText(LOCTEXT("Controls", "WASD 이동    마우스 시점    E 상호작용    ESC 메뉴"), 16, Muted))->SetHorizontalAlignment(HAlign_Center);
+	Box->AddChildToVerticalBox(NewText(LOCTEXT("Controls", "WASD 이동    Shift 달리기    마우스 시점    E 상호작용    ESC 메뉴"), 16, Muted))->SetHorizontalAlignment(HAlign_Center);
 	return Box;
 }
 
