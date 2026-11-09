@@ -65,6 +65,12 @@ public:
 	/** Returns to where the player stood before sitting down */
 	void StandUp();
 
+	/** Fades out, moves the player's feet to Location facing Rotation in Zone (None for the campus), fades in */
+	void MoveThroughDoor(FName Zone, const FVector& Location, const FRotator& Rotation);
+
+	/** Zone the player is in; None on the campus */
+	FName GetCurrentZone() const { return CurrentZone; }
+
 	/** True while dialogue, a menu, a fade or the clear screen is up */
 	bool IsUIBlockingInput() const { return UIMode != EKLUIMode::None; }
 
@@ -238,6 +244,12 @@ private:
 	FText PendingSourceName;
 
 	FTimerHandle FadeTimer;
+
+	/** Zone the player is in (see AKLDoorActor); None on the campus */
+	FName CurrentZone;
+
+	/** Door to walk to from the current zone to reach an actor in another zone, or null if it is in this one */
+	const AActor* FindDoorToward(const AActor* Target) const;
 
 	/** Moves the pawn toward the seat while sitting down */
 	void UpdateSitting(float DeltaTime);

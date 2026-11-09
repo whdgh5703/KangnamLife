@@ -28,6 +28,8 @@
 #include "UI/KLMenuWidget.h"
 #include "UObject/ConstructorHelpers.h"
 #include "World/KLAreaTrigger.h"
+#include "World/KLDoorActor.h"
+#include "EngineUtils.h"
 #include "KangnamLife.h"
 #include "Widgets/Input/SVirtualJoystick.h"
 
@@ -825,6 +827,7 @@ void AKangnamLifePlayerController::UpdateMarker()
 	// point at the nearest target that still counts
 	const FVector PawnLocation = PlayerPawn->GetActorLocation();
 	const FKLQuestTarget* BestTarget = nullptr;
+	const AKLDoorActor* BestDoor = nullptr;
 	FVector BestLocation = FVector::ZeroVector;
 	float BestDistance = TNumericLimits<float>::Max();
 
@@ -836,21 +839,26 @@ void AKangnamLifePlayerController::UpdateMarker()
 			continue;
 		}
 
+		// a target inside another building is reached through that building's door
+		const AActor* Door = FindDoorToward(TargetActor);
+		const AActor* MarkedActor = Door ? Door : TargetActor;
+
 		FVector Origin;
 		FVector Extent;
-		TargetActor->GetActorBounds(false, Origin, Extent);
+		MarkedActor->GetActorBounds(false, Origin, Extent);
 		const FVector Location = Origin + FVector(0.0f, 0.0f, Extent.Z + 20.0f);
 		const float Distance = FVector::Dist(PawnLocation, Location);
 
 		if (Distance < BestDistance)
 		{
 			BestTarget = &Target;
+			BestDoor = Cast<AKLDoorActor>(Door);
 			BestLocation = Location;
 			BestDistance = Distance;
 		}
 	}
 
-	if (!BestTarget || BestDistance < MarkerHideDistance)
+	if (!BestTarget || (!BestDoor && BestDistance < MarkerHideDistance))
 	{
 		HUDWidget->SetMarker(false, FVector2D::ZeroVector, FText::GetEmpty(), false);
 		return;
@@ -892,7 +900,8 @@ void AKangnamLifePlayerController::UpdateMarker()
 	}
 
 	const float ViewportScale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(this), KINDA_SMALL_NUMBER);
-	const FText Label = FText::Format(LOCTEXT("MarkerLabel", "{0}  {1}m"), BestTarget->DisplayName, FText::AsNumber(FMath::RoundToInt(BestDistance / 100.0f)));
+	const FText Name = BestDoor ? BestDoor->GetDisplayName() : BestTarget->DisplayName;
+	const FText Label = FText::Format(LOCTEXT("MarkerLabel", "{0}  {1}m"), Name, FText::AsNumber(FMath::RoundToInt(BestDistance / 100.0f)));
 	HUDWidget->SetMarker(true, ScreenPosition / ViewportScale, Label, bOnScreen);
 }
 
@@ -923,6 +932,50 @@ void AKangnamLifePlayerController::KLGoTo(FName Id)
 
 	PlayerPawn->SetActorLocation(Destination, false, nullptr, ETeleportType::TeleportPhysics);
 	SetControlRotation((Origin - PlayerPawn->GetPawnViewLocation()).Rotation());
+	CurrentZone = AKLDoorActor::GetActorZone(Target);
+}
+
+void AKangnamLifePlayerController::MoveThroughDoor(FName Zone, const FVector& Location, const FRotator& Rotation)
+{
+	if (UIMode != EKLUIMode::None || bSeated)
+	{
+		return;
+	}
+
+	PlayFade([this, Zone, Location, Rotation]()
+	{
+		if (APawn* PlayerPawn = GetPawn())
+		{
+			const FVector Destination = Location + FVector(0.0f, 0.0f, PlayerPawn->GetSimpleCollisionHalfHeight() + 5.0f);
+			PlayerPawn->SetActorLocation(Destination, false, nullptr, ETeleportType::TeleportPhysics);
+			if (const ACharacter* PlayerCharacter = Cast<ACharacter>(PlayerPawn))
+			{
+				PlayerCharacter->GetCharacterMovement()->StopMovementImmediately();
+			}
+		}
+		SetControlRotation(FRotator(0.0f, Rotation.Yaw, 0.0f));
+		CurrentZone = Zone;
+	});
+}
+
+const AActor* AKangnamLifePlayerController::FindDoorToward(const AActor* Target) const
+{
+	const FName TargetZone = AKLDoorActor::GetActorZone(Target);
+	if (TargetZone == CurrentZone)
+	{
+		return nullptr;
+	}
+
+	// rooms only connect to the campus: leave the current room first, then enter the target's
+	const FName NextZone = CurrentZone.IsNone() ? TargetZone : NAME_None;
+	for (TActorIterator<AKLDoorActor> It(GetWorld()); It; ++It)
+	{
+		if (It->GetZone() == CurrentZone && It->GetDestinationZone() == NextZone)
+		{
+			return *It;
+		}
+	}
+	return nullptr;
 }
 
 void AKangnamLifePlayerController::KLGoToObjective()

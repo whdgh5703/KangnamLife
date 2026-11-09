@@ -76,3 +76,6 @@ DerivedDataCache/*
 
 # Packaged game builds
 Packaged/
+
+# textures the FBX importer extracts next to an FBX; they stay embedded in the FBX itself
+*.fbm/
