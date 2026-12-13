@@ -1,0 +1,21 @@
+# -*- coding: utf-8 -*-
+"""IA_Jump(Space) 생성 → IMC_KNU 에 매핑 → BP_KNUPlayerController 에 연결 (phase A 전체 재실행 없이)"""
+import unreal
+AT = unreal.AssetToolsHelpers.get_asset_tools(); EAL = unreal.EditorAssetLibrary
+p = "/Game/KNU/Input/IA_Jump"
+a = unreal.load_asset(p) if EAL.does_asset_exist(p) else None
+if not a:
+    fac = next((getattr(unreal, f)() for f in ("InputAction_Factory", "InputActionFactory") if hasattr(unreal, f)), None)
+    a = AT.create_asset("IA_Jump", "/Game/KNU/Input", unreal.InputAction, fac)
+a.set_editor_property("value_type", unreal.InputActionValueType.BOOLEAN)
+EAL.save_asset(p)
+imc = unreal.load_asset("/Game/KNU/Input/IMC_KNU")
+key = unreal.Key(); key.set_editor_property("key_name", "SpaceBar")
+maps = [m for m in imc.get_editor_property("mappings") if m.get_editor_property("action") == a]
+if not maps:
+    imc.map_key(a, key)
+EAL.save_asset("/Game/KNU/Input/IMC_KNU")
+bp = unreal.load_asset("/Game/KNU/Blueprints/BP_KNUPlayerController")
+unreal.get_default_object(bp.generated_class()).set_editor_property("ia_jump", a)
+EAL.save_asset("/Game/KNU/Blueprints/BP_KNUPlayerController")
+open("C:/UnrealProjects/KNUDigitalTwin/Saved/jump.log", "w").write("ok %s" % unreal.get_default_object(bp.generated_class()).get_editor_property("ia_jump"))

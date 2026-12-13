@@ -1,0 +1,22 @@
+# Unreal 생성물
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+.vscode/
+.idea/
+*.sln
+*.suo
+*.VC.db
+*.opensdf
+*.sdf
+*.pdb
+
+# Python
+__pycache__/
+*.pyc
+
+# Blender 백업
+*.blend1
+*.blend2

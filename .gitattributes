@@ -1,0 +1,9 @@
+# 언리얼 바이너리 에셋은 Git LFS (lockable: 동시 수정 방지)
+*.uasset filter=lfs diff=lfs merge=lfs -text lockable
+*.umap filter=lfs diff=lfs merge=lfs -text lockable
+# 소스 아트(fbx·png·wav 등)는 일반 git (100MB 미만)
+*.fbx binary
+*.png binary
+*.wav binary
+*.ttf binary
+*.blend binary
