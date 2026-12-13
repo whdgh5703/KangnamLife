@@ -7,10 +7,20 @@
 뼈 로컬 축을 추측하지 않도록, 프레임마다 컴포넌트 공간 위치를 계산해 '뼈가 향할 방향'을 맞춘다.
 컴포넌트 공간: +X = 캐릭터 왼쪽(upperarm_l 쪽), +Y = 앞, +Z = 위.
 """
+import os as _knu_os
+def _knu_root():
+    # 프로젝트 폴더를 자동으로 찾음 (어느 경로에 clone 해도 동작)
+    try:
+        import unreal
+        return _knu_os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).replace("\\", "/").rstrip("/")
+    except Exception:
+        return _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__))).replace("\\", "/")
+_KNU_ROOT = _knu_root()
+
 import math
 import unreal
 
-ROOT = "C:/UnrealProjects/KNUDigitalTwin"
+ROOT = _KNU_ROOT
 EAL = unreal.EditorAssetLibrary
 ALIB = unreal.AnimationLibrary
 LOG = []

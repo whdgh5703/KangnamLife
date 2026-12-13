@@ -1,8 +1,18 @@
 # -*- coding: utf-8 -*-
 """연못 일대 충돌면 격자 검사 (틱 필요): UnrealEditor.exe <uproject> -ExecCmds="py .../knu_probe_run.py" """
+import os as _knu_os
+def _knu_root():
+    # 프로젝트 폴더를 자동으로 찾음 (어느 경로에 clone 해도 동작)
+    try:
+        import unreal
+        return _knu_os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).replace("\\", "/").rstrip("/")
+    except Exception:
+        return _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__))).replace("\\", "/")
+_KNU_ROOT = _knu_root()
+
 import json, traceback
 import unreal
-ROOT = "C:/UnrealProjects/KNUDigitalTwin"
+ROOT = _KNU_ROOT
 import os
 X0, X1, Y0, Y1, ST = [int(v) for v in os.environ.get("KNU_PROBE", "-10000,-2000,1600,8800,40").split(",")]
 state = {"n": 0}

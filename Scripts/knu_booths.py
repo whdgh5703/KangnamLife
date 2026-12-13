@@ -1,3 +1,13 @@
+import os as _knu_os
+def _knu_root():
+    # 프로젝트 폴더를 자동으로 찾음 (어느 경로에 clone 해도 동작)
+    try:
+        import unreal
+        return _knu_os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).replace("\\", "/").rstrip("/")
+    except Exception:
+        return _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__))).replace("\\", "/")
+_KNU_ROOT = _knu_root()
+
 import json, os
 # -*- coding: utf-8 -*-
 """
@@ -224,7 +234,7 @@ def build(log=print):
         return
     # 기준: 회장들 평균 위치, 앞 방향 = 회장들이 보던 방향
     # 회장들은 매 실행마다 테이블 뒤로 옮겨지므로 처음 위치를 파일에 고정해 둠(재실행해도 밀리지 않게)
-    fp = "C:/UnrealProjects/KNUDigitalTwin/SourceArt/Data/booth_frame.json"
+    fp = _KNU_ROOT + "/SourceArt/Data/booth_frame.json"
     if os.path.exists(fp):
         cx, cy, cz, yaw_deg = json.load(open(fp, encoding="utf-8"))
     else:

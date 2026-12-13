@@ -5,12 +5,22 @@
 - Blender 에서 추출한 SourceArt/Campus/materials.json (베이스컬러·거칠기·금속성·알파·텍스처) 을 기준으로
   마스터 머티리얼 2종(M_KNU_Surface / M_KNU_Glass) + 머티리얼 인스턴스를 만들고 각 메시 슬롯에 지정
 """
+import os as _knu_os
+def _knu_root():
+    # 프로젝트 폴더를 자동으로 찾음 (어느 경로에 clone 해도 동작)
+    try:
+        import unreal
+        return _knu_os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).replace("\\", "/").rstrip("/")
+    except Exception:
+        return _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__))).replace("\\", "/")
+_KNU_ROOT = _knu_root()
+
 import json
 import os
 import re
 import unreal
 
-ROOT = "C:/UnrealProjects/KNUDigitalTwin/SourceArt/Campus"
+ROOT = _KNU_ROOT + "/SourceArt/Campus"
 MAT_DIR = "/Game/KNU/Materials"
 MI_DIR = "/Game/KNU/Materials/Campus"
 TEX_DIR = "/Game/KNU/Materials/Textures"

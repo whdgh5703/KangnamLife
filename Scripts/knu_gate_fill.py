@@ -6,6 +6,16 @@
 (SM_KNU_GateSkirt, 복합 충돌)를 만들어 이어 붙인다. 지면과 만나는 곳은 지면 바로 아래, 언덕과 만나는 곳은
 언덕 바로 아래로 들어가 이음매가 보이지 않음. 기울기는 최대 약 35도라 걸어서 오르내릴 수 있다.
 """
+import os as _knu_os
+def _knu_root():
+    # 프로젝트 폴더를 자동으로 찾음 (어느 경로에 clone 해도 동작)
+    try:
+        import unreal
+        return _knu_os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).replace("\\", "/").rstrip("/")
+    except Exception:
+        return _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__))).replace("\\", "/")
+_KNU_ROOT = _knu_root()
+
 import math
 import os
 from collections import deque
@@ -14,7 +24,7 @@ import knu_level as L
 
 ACT = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 EAL = unreal.EditorAssetLibrary
-ROOT = "C:/UnrealProjects/KNUDigitalTwin"
+ROOT = _KNU_ROOT
 X0, X1, Y0, Y1, ST = -48000, -34000, 26000, 40000, 200
 N_FADE = 14        # 지면 가장자리에서 언덕까지 내려가는 거리 (칸, 2m)
 GROUND_KEYS = ("GROUND", "ROAD", "SIDEWALK", "ASPHALT", "LOT_", "MARKINGS", "MEDIAN", "PAVER")

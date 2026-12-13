@@ -1,9 +1,13 @@
+import os as _knu_os
+# 프로젝트 폴더 = 이 스크립트(Scripts/blender) 의 두 단계 위
+_KNU = _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__)))).replace("\\", "/")
+
 # PC실습실 FBX 에서 조별과제 때 치울 의자(CHAIR_3_2_L)만 따로 떼어 두 FBX 로 내보냄
 #   blender -b -P split_lab_chair.py
 # 결과: SourceArt/Interiors/R_LAB_room.fbx (의자 뺀 방), R_LAB_chair.fbx (의자 하나) — 둘 다 같은 원점·축·단위
 import bpy, glob, json
-SRC = glob.glob("C:/UnrealProjects/KNUDigitalTwin/SourceArt/Interiors_src/KNU_Interiors_UE_075/강남대_내부강의실*.fbx")[0]
-OUT = "C:/UnrealProjects/KNUDigitalTwin/SourceArt/Interiors/"
+SRC = glob.glob(_KNU + "/SourceArt/Interiors_src/KNU_Interiors_UE_075/강남대_내부강의실*.fbx")[0]
+OUT = _KNU + "/SourceArt/Interiors/"
 CHAIRS = ["CHAIR_3_2_L"]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=SRC)

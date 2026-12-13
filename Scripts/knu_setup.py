@@ -6,10 +6,20 @@ KANGNAM LIFE 에디터 셋업 스크립트 (UnrealEditor-Cmd -ExecutePythonScrip
   B: 위젯 블루프린트(WBP) + BP 클래스
   C: 캠퍼스 메시 임포트 + 레벨(L_Campus, L_Title) 구성
 """
+import os as _knu_os
+def _knu_root():
+    # 프로젝트 폴더를 자동으로 찾음 (어느 경로에 clone 해도 동작)
+    try:
+        import unreal
+        return _knu_os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).replace("\\", "/").rstrip("/")
+    except Exception:
+        return _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__))).replace("\\", "/")
+_KNU_ROOT = _knu_root()
+
 import os, sys, json, math, traceback
 import unreal
 
-ROOT = "C:/UnrealProjects/KNUDigitalTwin"
+ROOT = _KNU_ROOT
 sys.path.insert(0, ROOT + "/Scripts")
 sys.path.insert(0, ROOT + "/SourceArt/Data")
 import importlib

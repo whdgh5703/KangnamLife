@@ -1,10 +1,20 @@
 # -*- coding: utf-8 -*-
 """캠퍼스 메시 임포트 + L_Campus / L_Title 레벨 구성 (knu_setup.py 의 phase C)"""
+import os as _knu_os
+def _knu_root():
+    # 프로젝트 폴더를 자동으로 찾음 (어느 경로에 clone 해도 동작)
+    try:
+        import unreal
+        return _knu_os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).replace("\\", "/").rstrip("/")
+    except Exception:
+        return _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__))).replace("\\", "/")
+_KNU_ROOT = _knu_root()
+
 import os, json, math
 import unreal
 import knu_data
 
-ROOT = "C:/UnrealProjects/KNUDigitalTwin"
+ROOT = _KNU_ROOT
 AT = unreal.AssetToolsHelpers.get_asset_tools()
 EAL = unreal.EditorAssetLibrary
 ACT = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)

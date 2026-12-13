@@ -1,9 +1,13 @@
+import os as _knu_os
+# 프로젝트 폴더 = 이 스크립트(Scripts/blender) 의 두 단계 위
+_KNU = _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__)))).replace("\\", "/")
+
 # 캠퍼스 .blend → Campus.fbx / Trees.fbx / campus_manifest.json
 # 사용: blender -b <file.blend> --python export_campus.py -- <scale>
 #   scale: 원본(52) 좌표계로 되돌리는 배율. 0.75배 파일이면 1.3333333
 import bpy, json, re, math, bmesh, sys
 from mathutils import Vector, Matrix
-OUT=r"C:/UnrealProjects/KNUDigitalTwin/SourceArt/Campus/"
+OUT=_KNU + "/SourceArt/Campus/"
 vl=bpy.context.view_layer
 dg=bpy.context.evaluated_depsgraph_get()
 K=float(sys.argv[-1]) if '--' in sys.argv else 1.0
@@ -58,7 +62,7 @@ if _stone:
     POND_HULL=_hull2d([(v.x,v.y) for v in sv]); POND_FLOOR=max(v.z for v in sv)-0.37
     print("POND hull",len(POND_HULL),"floor",round(POND_FLOOR,2))
 # 3) 고가데크 계단: 윗단을 데크 높이까지 올리고 계단 입구의 난간을 잘라냄 (pond_stairs_fix.py)
-exec(open(r"C:/UnrealProjects/KNUDigitalTwin/Scripts/blender/pond_stairs_fix.py",encoding="utf-8").read().split('if __name__ ==')[0]); fix_pond_stairs()
+exec(open(_KNU + "/Scripts/blender/pond_stairs_fix.py",encoding="utf-8").read().split('if __name__ ==')[0]); fix_pond_stairs()
 dg=bpy.context.evaluated_depsgraph_get(); dg.update()
 def _seg_d(px,py,a,b):
     dx,dy=b[0]-a[0],b[1]-a[1]; t=max(0,min(1,((px-a[0])*dx+(py-a[1])*dy)/(dx*dx+dy*dy or 1)))

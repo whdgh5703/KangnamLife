@@ -1,5 +1,15 @@
 # -*- coding: utf-8 -*-
 """IA_Jump(Space) 생성 → IMC_KNU 에 매핑 → BP_KNUPlayerController 에 연결 (phase A 전체 재실행 없이)"""
+import os as _knu_os
+def _knu_root():
+    # 프로젝트 폴더를 자동으로 찾음 (어느 경로에 clone 해도 동작)
+    try:
+        import unreal
+        return _knu_os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).replace("\\", "/").rstrip("/")
+    except Exception:
+        return _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__))).replace("\\", "/")
+_KNU_ROOT = _knu_root()
+
 import unreal
 AT = unreal.AssetToolsHelpers.get_asset_tools(); EAL = unreal.EditorAssetLibrary
 p = "/Game/KNU/Input/IA_Jump"
@@ -18,4 +28,4 @@ EAL.save_asset("/Game/KNU/Input/IMC_KNU")
 bp = unreal.load_asset("/Game/KNU/Blueprints/BP_KNUPlayerController")
 unreal.get_default_object(bp.generated_class()).set_editor_property("ia_jump", a)
 EAL.save_asset("/Game/KNU/Blueprints/BP_KNUPlayerController")
-open("C:/UnrealProjects/KNUDigitalTwin/Saved/jump.log", "w").write("ok %s" % unreal.get_default_object(bp.generated_class()).get_editor_property("ia_jump"))
+open(_KNU_ROOT + "/Saved/jump.log", "w").write("ok %s" % unreal.get_default_object(bp.generated_class()).get_editor_property("ia_jump"))

@@ -1,6 +1,10 @@
+import os as _knu_os
+# 프로젝트 폴더 = 이 스크립트(Scripts/blender) 의 두 단계 위
+_KNU = _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__)))).replace("\\", "/")
+
 import bpy, json, sys
 res={}
-for f in ["C:/UnrealProjects/KNUDigitalTwin/SourceArt/Campus/Campus.fbx","C:/UnrealProjects/KNUDigitalTwin/SourceArt/Campus/Trees.fbx"]:
+for f in [_KNU + "/SourceArt/Campus/Campus.fbx",_KNU + "/SourceArt/Campus/Trees.fbx"]:
     bpy.ops.import_scene.fbx(filepath=f)
 for m in bpy.data.materials:
     d={"color":[0.6,0.6,0.6,1.0],"rough":0.7,"metal":0.0,"alpha":1.0,"tex":None,"emis":[0,0,0]}

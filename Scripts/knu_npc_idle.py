@@ -1,7 +1,17 @@
 # -*- coding: utf-8 -*-
 """걷기(SK_Player_Anim)에서 다리가 모인 프레임을 골라 숨쉬기 대기 동작 A_NPC_Idle 생성"""
+import os as _knu_os
+def _knu_root():
+    # 프로젝트 폴더를 자동으로 찾음 (어느 경로에 clone 해도 동작)
+    try:
+        import unreal
+        return _knu_os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).replace("\\", "/").rstrip("/")
+    except Exception:
+        return _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__))).replace("\\", "/")
+_KNU_ROOT = _knu_root()
+
 import math, unreal
-ROOT = "C:/UnrealProjects/KNUDigitalTwin"
+ROOT = _KNU_ROOT
 EAL = unreal.EditorAssetLibrary
 L = []
 def log(*a): L.append(" ".join(str(x) for x in a))

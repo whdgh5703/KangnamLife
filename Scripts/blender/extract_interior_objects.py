@@ -1,7 +1,11 @@
+import os as _knu_os
+# 프로젝트 폴더 = 이 스크립트(Scripts/blender) 의 두 단계 위
+_KNU = _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__)))).replace("\\", "/")
+
 import bpy, json, glob, os
 from mathutils import Vector
 res={}
-src="C:/UnrealProjects/KNUDigitalTwin/SourceArt/Interiors_src/KNU_Interiors_UE_075"
+src=_KNU + "/SourceArt/Interiors_src/KNU_Interiors_UE_075"
 for f in sorted(glob.glob(src+"/*.fbx")):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=f)

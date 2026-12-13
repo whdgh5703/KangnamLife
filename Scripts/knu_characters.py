@@ -1,8 +1,18 @@
 # -*- coding: utf-8 -*-
 """KNU_Characters_UE 패키지(플레이어 1 + NPC 12, 공유 뼈대) 임포트.
 SourceArt/Characters_src/KNU_Characters_UE/{Player,NPC}/*.fbx → /Game/KNU/Characters/{Player,NPC}"""
+import os as _knu_os
+def _knu_root():
+    # 프로젝트 폴더를 자동으로 찾음 (어느 경로에 clone 해도 동작)
+    try:
+        import unreal
+        return _knu_os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).replace("\\", "/").rstrip("/")
+    except Exception:
+        return _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__))).replace("\\", "/")
+_KNU_ROOT = _knu_root()
+
 import os, unreal
-ROOT = "C:/UnrealProjects/KNUDigitalTwin"
+ROOT = _KNU_ROOT
 SRC = ROOT + "/SourceArt/Characters_src/KNU_Characters_UE"
 AT = unreal.AssetToolsHelpers.get_asset_tools()
 EAL = unreal.EditorAssetLibrary

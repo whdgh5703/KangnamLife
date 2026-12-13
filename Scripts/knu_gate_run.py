@@ -1,8 +1,18 @@
 # -*- coding: utf-8 -*-
 """정문 지형 껍질만 다시 생성 (틱 필요): UnrealEditor.exe <uproject> -ExecCmds="py .../knu_gate_run.py" """
+import os as _knu_os
+def _knu_root():
+    # 프로젝트 폴더를 자동으로 찾음 (어느 경로에 clone 해도 동작)
+    try:
+        import unreal
+        return _knu_os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).replace("\\", "/").rstrip("/")
+    except Exception:
+        return _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__))).replace("\\", "/")
+_KNU_ROOT = _knu_root()
+
 import sys, importlib, traceback
 import unreal
-ROOT = "C:/UnrealProjects/KNUDigitalTwin"
+ROOT = _KNU_ROOT
 sys.path.insert(0, ROOT + "/Scripts"); sys.path.insert(0, ROOT + "/SourceArt/Data")
 import knu_level, knu_gate_fill
 for m in (knu_level, knu_gate_fill):

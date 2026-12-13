@@ -6,6 +6,16 @@
 - L_Campus 의 캠퍼스 밖 먼 곳(X·Y +700m)에 방을 배치하고, 건물 출입구(ENT_*_DOORS)에 출입문 액터를 놓아 순간이동
 - 방마다 천장 조명 그리드, 출입구·연결문, 실내 NPC/소품 배치
 """
+import os as _knu_os
+def _knu_root():
+    # 프로젝트 폴더를 자동으로 찾음 (어느 경로에 clone 해도 동작)
+    try:
+        import unreal
+        return _knu_os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())).replace("\\", "/").rstrip("/")
+    except Exception:
+        return _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__))).replace("\\", "/")
+_KNU_ROOT = _knu_root()
+
 import json
 import math
 import os
@@ -16,7 +26,7 @@ import unreal
 import knu_data
 import knu_level as L
 
-ROOT = "C:/UnrealProjects/KNUDigitalTwin"
+ROOT = _KNU_ROOT
 SRC = ROOT + "/SourceArt/Interiors_src/KNU_Interiors_UE_075"
 COPY = ROOT + "/SourceArt/Interiors"
 DEST = "/Game/KNU/Interiors"
