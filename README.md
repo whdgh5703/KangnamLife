@@ -66,3 +66,9 @@ powershell -File Scripts\play_from.ps1 group
 
 - `.uasset`, `.umap` 은 Git LFS로 관리되며 잠금(lock) 가능합니다. 같은 에셋을 동시에 고치지 않도록 `git lfs lock <파일>` 을 사용하세요.
 - `Binaries`, `Intermediate`, `Saved`, `DerivedDataCache` 는 생성물이라 올리지 않습니다.
+
+## 사용한 외부 자료와 라이선스
+
+- 폰트 **Pretendard** (Regular/SemiBold/Bold) — © Kil Hyung-jin, SIL Open Font License 1.1. 라이선스 전문: `SourceArt/Fonts/OFL.txt`
+- Unreal Engine 5.7 및 Third Person 템플릿 — Epic Games, Unreal Engine EULA
+- 그 밖의 모델·사운드·이미지는 팀 자체 제작이거나 이 저장소의 스크립트로 생성한 것입니다.
