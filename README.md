@@ -82,7 +82,8 @@ powershell -File Scripts\play_from.ps1 group
 | 플레이어·NPC 캐릭터 (디자인, 3D 모델, 애니메이션) | Gemini (Google), Claude (Anthropic), ChatGPT (OpenAI) | `SourceArt/Characters_src` |
 | 캠퍼스·건물 3D 모델링 보조 | Claude (Anthropic), Codex (OpenAI) | `SourceArt/Campus`, `SourceArt/Interiors_src` — 지형과 건물 배치는 수치지형도·지도를 참고해 팀이 직접 제작 |
 | UI 예시 화면 (기획 참고용, 게임에 미포함) | ChatGPT (OpenAI) | 기획 단계 참고 |
+| 기획 보완안(3차 수정안), 게임 내 문장 일부 (퀴즈 선택지·안내 문구·추가 대사 등) | Claude / Claude Code (Anthropic) | 팀 기획서를 분석해 보완안을 제안했고, 게임 문장 중 약 절반은 구현 과정에서 작성 (`SourceArt/Data/knu_data.py`) |
 | 배경음악·환경음·효과음·리듬게임 음악, 음식 이미지, UI 아이콘, 지도·타이틀 화면 | Claude Code (Anthropic)로 작성한 Python 생성 스크립트 | `SourceArt/Audio`, `SourceArt/UI` — 팀 기획서·발표자료의 디자인과 팀이 제작한 캠퍼스 모델을 바탕으로 생성 |
 | 캐릭터 대기·앉기·식판 들기 애니메이션, NPC 의상 색상, 식판·그릇·음식 3D 모델, 달구지 정류장·동아리 부스 구조물, 정문 지형 보완 메시, 캠퍼스 모델 계단 보정과 머티리얼 설정 | Claude Code (Anthropic)로 작성한 Python 생성 스크립트 | `Scripts/knu_poses.py`, `knu_npc_idle.py`, `knu_food_meshes.py`, `knu_stations.py`, `knu_booths.py`, `knu_gate_fill.py`, `knu_materials.py`, `Scripts/blender/pond_stairs_fix.py` 등 |
 
-게임 기획(시나리오·미션·대사·UI 구성), 자료 조사, 오류 원인 판단과 수정 방향 결정, 플레이 검증은 팀이 직접 수행했습니다.
+게임 기획의 바탕(시나리오·미션 구조·주요 대사·UI 구성, 팀 기획서), 자료 조사, 오류 원인 판단과 수정 방향 결정, 플레이 검증은 팀이 직접 수행했습니다.
