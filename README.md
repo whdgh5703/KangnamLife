@@ -71,4 +71,16 @@ powershell -File Scripts\play_from.ps1 group
 
 - 폰트 **Pretendard** (Regular/SemiBold/Bold) — © Kil Hyung-jin, SIL Open Font License 1.1. 라이선스 전문: `SourceArt/Fonts/OFL.txt`
 - Unreal Engine 5.7 및 Third Person 템플릿 — Epic Games, Unreal Engine EULA
-- 그 밖의 모델·사운드·이미지는 팀 자체 제작이거나 이 저장소의 스크립트로 생성한 것입니다.
+- 그 밖의 모델·사운드·이미지는 팀 자체 제작이거나 이 저장소의 스크립트로 생성한 것입니다. AI 도구를 활용한 부분은 아래에 적었습니다.
+
+## AI 활용 내역
+
+| 대상 | 사용 도구 | 범위 |
+|---|---|---|
+| 프로그램 코드 (C++, Python, PowerShell) | Claude Code (Anthropic) | `Source/`, `Scripts/`, `SourceArt/` 의 코드 파일. 팀이 정한 요구사항을 바탕으로 작성했고, 팀이 실행·검증하며 수정을 지시했습니다. 각 파일의 시작과 끝에 `[AI: Claude Code]` 주석으로 표시했습니다. |
+| 엔진 표준 틀 (`*.Target.cs`, `*.Build.cs`, `KNUDigitalTwin.cpp`) | Unreal Engine 5.7 템플릿 (외부 코드) | `[외부: ...]` 주석으로 표시. `Build.cs` 의 의존 모듈 목록은 Claude Code로 작성 |
+| 플레이어·NPC 캐릭터 (디자인, 3D 모델, 애니메이션) | Gemini (Google), Claude (Anthropic), ChatGPT (OpenAI) | `SourceArt/Characters_src` |
+| 캠퍼스·건물 3D 모델링 보조 | Claude (Anthropic), Codex (OpenAI) | `SourceArt/Campus`, `SourceArt/Interiors_src` — 지형과 건물 배치는 수치지형도·지도를 참고해 팀이 직접 제작 |
+| UI 예시 화면 (기획 참고용, 게임에 미포함) | ChatGPT (OpenAI) | 기획 단계 참고 |
+
+게임 기획(시나리오·미션·대사·UI 구성), 자료 조사, 오류 원인 판단과 수정 방향 결정, 플레이 검증은 팀이 직접 수행했습니다.
