@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """
 건물 내부 공간 (phase I)
 - SourceArt/Interiors_src/KNU_Interiors_UE_075/*.fbx (축척 0.75) 를 실제 크기(×4/3)로 임포트 → 방 1개 = 정적 메시 1개
@@ -718,3 +719,4 @@ def run_deferred(log, finish, wait_ticks=8):
             log("PLACE FAILED", traceback.format_exc())
         finish()
     st["h"] = unreal.register_slate_post_tick_callback(tick)
+# [AI] 끝

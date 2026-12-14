@@ -1,4 +1,5 @@
-﻿# 테스트 플레이: 지정한 장면부터 바로 시작 (저장 파일은 건드리지 않음)
+﻿# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
+# 테스트 플레이: 지정한 장면부터 바로 시작 (저장 파일은 건드리지 않음)
 #   powershell -File play_from.ps1 all | dining | class | lab | group | ending
 #   all = 식당 → 수업 → 실습실 → 조별과제 → 엔딩 순서로, 게임 창을 닫으면 다음 장면이 열림
 param([string]$Scene = "all")
@@ -23,3 +24,4 @@ foreach ($n in $List) {
         "`"$Project`"", "/Game/KNU/Maps/L_Campus", "-game", "-windowed",
         "-ResX=1600", "-ResY=900", "-KNUStartStep=$($s[0])", "-KNUStartAt=$($s[1])")
 }
+# [AI] 끝

@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """
 KANGNAM LIFE 사운드 합성기 (외부 음원 없이 numpy 로 직접 생성)
 python gen_audio.py  →  같은 폴더에 WAV(44.1kHz/16bit) 생성
@@ -340,3 +341,4 @@ if __name__ == "__main__":
     amb_outdoor()
     bgm_title()
     bgm_campus()
+# [AI] 끝

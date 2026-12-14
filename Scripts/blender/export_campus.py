@@ -1,3 +1,4 @@
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 import os as _knu_os
 # 프로젝트 폴더 = 이 스크립트(Scripts/blender) 의 두 단계 위
 _KNU = _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__)))).replace("\\", "/")
@@ -186,3 +187,4 @@ if w:
             p.update(center=[sum(c.x for c in cs)/8,sum(c.y for c in cs)/8,min(c.z for c in cs)],min=[min(c.x for c in cs),min(c.y for c in cs)],max=[max(c.x for c in cs),max(c.y for c in cs)])
 json.dump({"objects":manifest,"trees":inst,"poi":poi},open(OUT+"campus_manifest.json","w",encoding="utf-8"),ensure_ascii=False,indent=1)
 print("DONE")
+# [AI] 끝

@@ -1,3 +1,4 @@
+// [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 // UMG 위젯 블루프린트(WBP_*)의 부모 클래스들.
 // 레이아웃/스타일은 WBP 디자이너에서, 데이터 바인딩·동작은 여기서 담당한다.
 // 이름이 같은 위젯(BindWidgetOptional)을 WBP 에 두면 자동 연결된다.
@@ -853,3 +854,4 @@ protected:
 	FText PTitle, PSub; FLinearColor PBg = FLinearColor(0.1f, 0.2f, 0.4f), PInk = FLinearColor::White; float PSize = 54.f;
 	void Apply();
 };
+// [AI] 끝

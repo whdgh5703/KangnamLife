@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """L_Campus 의 기존 NPC(실외·실내) 외형을 새 캐릭터로 교체 + BP_NPC 기본 대기 동작 갱신"""
 import os as _knu_os
 def _knu_root():
@@ -32,3 +33,4 @@ except Exception:
     import traceback; L.append(traceback.format_exc())
 open(ROOT + "/Saved/knu_npc_apply.log", "w", encoding="utf-8").write("\n".join(L))
 unreal.SystemLibrary.quit_editor()
+# [AI] 끝

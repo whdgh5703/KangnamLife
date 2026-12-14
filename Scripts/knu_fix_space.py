@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """IMC_KNU 에서 SpaceBar→IA_Advance 매핑 제거 (Space 는 IA_Jump 전용, 대화 중엔 C++ 에서 넘기기로 처리)"""
 import os as _knu_os
 def _knu_root():
@@ -31,3 +32,4 @@ except Exception as e:
     import traceback; L.append(traceback.format_exc())
 open(_KNU_ROOT + "/Saved/fix_space.log", "w", encoding="utf-8").write("\n".join(L))
 unreal.SystemLibrary.quit_editor()
+# [AI] 끝

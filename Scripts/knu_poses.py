@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """자세 애니메이션 생성 (UnrealEditor-Cmd -ExecutePythonScript)
 
 - A_Player_CarryIdle / A_Player_CarryWalk : 두 손으로 식판을 앞으로 받쳐 든 팔 (대기·걷기)
@@ -175,3 +176,4 @@ except Exception:
     import traceback
     log(traceback.format_exc())
 open(ROOT + "/Saved/knu_poses.log", "w", encoding="utf-8").write("\n".join(LOG))
+# [AI] 끝

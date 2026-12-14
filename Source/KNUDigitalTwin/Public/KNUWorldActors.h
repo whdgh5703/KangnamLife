@@ -1,3 +1,4 @@
+// [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 // 월드 배치 액터: 상호작용 오브젝트, NPC, 달구지 정거장, 장소 트리거, 나무 인스턴스
 #pragma once
 
@@ -230,3 +231,4 @@ public:
 protected:
 	virtual void BeginPlay() override;
 };
+// [AI] 끝

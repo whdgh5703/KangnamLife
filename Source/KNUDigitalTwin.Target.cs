@@ -1,3 +1,4 @@
+// [외부: Unreal Engine 5.7 빌드 타깃 틀 (Epic Games, Unreal Engine EULA)] 시작
 using UnrealBuildTool;
 
 public class KNUDigitalTwinTarget : TargetRules
@@ -10,3 +11,4 @@ public class KNUDigitalTwinTarget : TargetRules
 		ExtraModuleNames.Add("KNUDigitalTwin");
 	}
 }
+// [외부] 끝

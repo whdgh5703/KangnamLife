@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """
 달구지 정거장 재배치 (knu_interiors_run 에서 실내 배치 뒤에 실행 — 트레이스가 필요)
 - 각 장소의 기준점(건물 출입문 바깥 / 정문 / 대운동장)에서 가장 가까운 차도(SM_KNU51_ROADS_ASPHALT·GATE_ROAD)를 찾고
@@ -269,3 +270,4 @@ def build(log):
     unreal.DataTableFunctionLibrary.fill_data_table_from_csv_string(dt, knu_data.csv_places(locs))
     unreal.EditorAssetLibrary.save_asset("/Game/KNU/Data/DT_Places")
     log("stations done", len(arrivals), "of", len(stations))
+# [AI] 끝

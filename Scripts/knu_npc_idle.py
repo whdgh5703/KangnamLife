@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """걷기(SK_Player_Anim)에서 다리가 모인 프레임을 골라 숨쉬기 대기 동작 A_NPC_Idle 생성"""
 import os as _knu_os
 def _knu_root():
@@ -60,3 +61,4 @@ except Exception:
     import traceback; log(traceback.format_exc())
 open(ROOT + "/Saved/knu_npc_idle.log", "w", encoding="utf-8").write("\n".join(L))
 unreal.SystemLibrary.quit_editor()
+# [AI] 끝

@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """학생식당 식판·그릇·음식 메시 생성 (UnrealEditor-Cmd -ExecutePythonScript, 렌더러 켜고)
 
 기본 도형(원통·구·상자) 대신 실제 모양에 가까운 메시를 OBJ 로 만들어 /Game/KNU/Food 로 임포트한다.
@@ -329,3 +330,4 @@ except Exception:
     import traceback
     log(traceback.format_exc())
 open(ROOT + "/Saved/knu_food.log", "w", encoding="utf-8").write("\n".join(LOG))
+# [AI] 끝

@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """
 캠퍼스 머티리얼 재구성 (phase M)
 - 레거시 FBX 임포트에서 머티리얼이 생성되지 않아 모든 메시가 기본(체커) 머티리얼로 보이던 문제 해결
@@ -300,3 +301,4 @@ def run(log=print):
         build_food(log)
     except Exception as e:
         log("food materials FAILED", e)
+# [AI] 끝

@@ -1,3 +1,4 @@
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 import os as _knu_os
 # 프로젝트 폴더 = 이 스크립트(Scripts/blender) 의 두 단계 위
 _KNU = _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__)))).replace("\\", "/")
@@ -33,3 +34,4 @@ for k in res: res[k]["users"]=users.get(k,0)
 vc=[o.name for o in bpy.data.objects if o.type=="MESH" and len(o.data.color_attributes)>0]
 res["__vcol_objects__"]=vc[:50]
 json.dump(res,open("C:/Users/whdgh/AppData/Local/Temp/claude/s/222420384116/scratchpad/mats.json","w",encoding="utf-8"),indent=1,ensure_ascii=False)
+# [AI] 끝

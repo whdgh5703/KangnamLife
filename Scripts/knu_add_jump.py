@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """IA_Jump(Space) 생성 → IMC_KNU 에 매핑 → BP_KNUPlayerController 에 연결 (phase A 전체 재실행 없이)"""
 import os as _knu_os
 def _knu_root():
@@ -29,3 +30,4 @@ bp = unreal.load_asset("/Game/KNU/Blueprints/BP_KNUPlayerController")
 unreal.get_default_object(bp.generated_class()).set_editor_property("ia_jump", a)
 EAL.save_asset("/Game/KNU/Blueprints/BP_KNUPlayerController")
 open(_KNU_ROOT + "/Saved/jump.log", "w").write("ok %s" % unreal.get_default_object(bp.generated_class()).get_editor_property("ia_jump"))
+# [AI] 끝

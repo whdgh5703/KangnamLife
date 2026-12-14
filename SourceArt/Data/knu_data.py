@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀 기획서의 대사·퀘스트·퀴즈 내용을 Claude Code가 데이터 파일로 작성, 팀이 실행 검증
 """
 KANGNAM LIFE - 디지털트윈 : 게임 데이터 원본
 기획서(2차 수정본) + 3차 수정안 기준. 에디터 스크립트가 이 파일을 읽어 DataTable 을 만든다.
@@ -746,3 +747,4 @@ if __name__ == "__main__":
             f.write(text)
     for i, s in enumerate(STEPS):
         print(i, s["Mission"], s["Type"], s["Target"] or s["TargetList"][:20], s["Objective"][:30], s["Progress"] or "")
+# [AI] 끝

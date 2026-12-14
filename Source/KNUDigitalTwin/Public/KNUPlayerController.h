@@ -1,3 +1,4 @@
+// [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 // 플레이어 컨트롤러: 입력(E/TAB/M/P/ESC), UI 화면 관리, 퀘스트 단계 실행
 #pragma once
 
@@ -303,3 +304,4 @@ protected:
 	void AutoLog(const FString& Line);
 	TArray<FString> CustomShots;   // -KNUShots=<파일> : "이름 x y z yaw" 줄마다 위치 캡처
 };
+// [AI] 끝

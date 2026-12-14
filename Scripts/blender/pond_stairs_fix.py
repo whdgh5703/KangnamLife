@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """연못(K58) 고가데크 계단 보정 — export_campus.py 에서 exec 로 불림 (단독 실행도 가능: 결과만 출력)
 문제: 계단 4곳의 맨 윗단이 고가데크 바닥보다 ~1m 낮게 끝나고(분리), 데크 난간이 계단 들어오는 곳을 그대로 막음.
 보정: 1) 계단 단 높이를 데크 높이까지 늘림(디딤판 위치는 그대로, 단 높이 12.5→~17cm)
@@ -133,3 +134,4 @@ if __name__ == "__main__":
     for nm in ("K58_고가데크_난간", "K58_데크_난간_볼라드"):
         o = bpy.data.objects[nm]
         print("RAILV", nm, len(o.data.vertices), "->", len(o.evaluated_get(dg).data.vertices))
+# [AI] 끝

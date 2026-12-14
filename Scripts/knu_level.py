@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """캠퍼스 메시 임포트 + L_Campus / L_Title 레벨 구성 (knu_setup.py 의 phase C)"""
 import os as _knu_os
 def _knu_root():
@@ -553,3 +554,4 @@ def place_world(log):
     da.set_editor_property("map_size", 620 * abs(AX["sx"]))
     EAL.save_asset("/Game/KNU/Data/DA_KNUGameData")
     log("places", {k: [round(v) for v in loc] for k, loc in place_locs.items()})
+# [AI] 끝

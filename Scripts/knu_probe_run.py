@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """연못 일대 충돌면 격자 검사 (틱 필요): UnrealEditor.exe <uproject> -ExecCmds="py .../knu_probe_run.py" """
 import os as _knu_os
 def _knu_root():
@@ -44,3 +45,4 @@ def tick(dt):
     unreal.SystemLibrary.quit_editor()
 unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level("/Game/KNU/Maps/L_Campus")
 state["h"] = unreal.register_slate_post_tick_callback(tick)
+# [AI] 끝

@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """UnrealEditor.exe <uproject> -ExecCmds="py .../knu_interiors_run.py" 로 실행 (틱 필요)"""
 import os as _knu_os
 def _knu_root():
@@ -27,3 +28,4 @@ try:
     knu_interiors.run_deferred(log, finish)
 except Exception:
     log("FAILED", traceback.format_exc()); finish()
+# [AI] 끝

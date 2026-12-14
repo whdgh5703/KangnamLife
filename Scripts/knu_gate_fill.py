@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """정문 일대 지형 틈 메우기 (틱 필요: knu_interiors_run 안에서 실행)
 
 정문 도로 양옆은 캠퍼스 지면 메시가 끊기고 7~12m 아래 원경 언덕(SM_PR_DISTANT_HILLS)만 있어 걸어 나가면 떨어짐.
@@ -178,3 +179,4 @@ def build(log=print):
     b = mesh.get_bounding_box()
     log("gate fill mesh verts", len(verts), "faces", len(faces), "pit", len(pit), "bounds", b.min, b.max,
         "mat", gmat.get_name() if gmat else None)
+# [AI] 끝

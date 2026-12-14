@@ -1,3 +1,4 @@
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 import os as _knu_os
 def _knu_root():
     # 프로젝트 폴더를 자동으로 찾음 (어느 경로에 clone 해도 동작)
@@ -297,3 +298,4 @@ def build(log=print):
         to = unreal.Vector(cx - gh.x, cy - gh.y, 0)
         hy.set_actor_rotation(unreal.Rotator(0, 0, math.degrees(math.atan2(to.y, to.x))), False)
         log("friend moved", [round(v) for v in (gh.x, gh.y, gh.z)])
+# [AI] 끝

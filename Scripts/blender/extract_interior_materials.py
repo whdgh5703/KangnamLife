@@ -1,3 +1,4 @@
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 import os as _knu_os
 # 프로젝트 폴더 = 이 스크립트(Scripts/blender) 의 두 단계 위
 _KNU = _knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.dirname(_knu_os.path.abspath(__file__)))).replace("\\", "/")
@@ -30,3 +31,4 @@ for f in sorted(glob.glob(src+"/*.fbx")):
     res[os.path.basename(f)]={"n":len(objs),"min":list(mn),"max":list(mx),"objs":names,"mats":mats,"others":others[:10],
        "scale_obj":[list(o.scale) for o in objs[:2]]}
 json.dump(res,open("C:/Users/whdgh/AppData/Local/Temp/claude/s/222420384116/scratchpad/interiors.json","w",encoding="utf-8"),ensure_ascii=False,indent=1)
+# [AI] 끝

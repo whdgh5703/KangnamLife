@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """밴드 동아리 리듬게임 곡 2개 합성 + 채보(노트 시각·줄) 생성
 - Song_BandEasy.wav    : 첫 합주 (C장조, 92 BPM, I–V–vi–IV) — 멜로디 4분음표 위주
 - Song_BandRegular.wav : 정기 공연 (G장조, 126 BPM, vi–IV–I–V) — 8분음표·당김음이 섞인 빠른 곡
@@ -344,3 +345,4 @@ if __name__ == "__main__":
                 f.write("\t" + " ".join(f"{{{t:.3f}f, {ln}}}," for t, ln in c[i:i + 8]) + "\n")
             f.write("};\n")
     print("chart easy", len(ce), "regular", len(cr))
+# [AI] 끝

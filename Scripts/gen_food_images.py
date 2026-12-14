@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """학생식당 음식 그림 생성 (PIL + numpy)
 - T_Food_<메뉴>.png    : 키오스크 메뉴 사진 (512x384) — 나무 식탁 위 비스듬히 본 음식 + 반찬, 조명·그림자·피사계 심도
 - T_FoodTop_<이름>.png : 위에서 본 그릇째 음식 (512x512, 배경 투명) — 3D 식판·배식대 위에 올리는 그림
@@ -601,3 +602,4 @@ if __name__ == "__main__":
     for i, k in enumerate(MAINS):
         kiosk_photo(k, tops, np.random.default_rng(300 + i)).save(os.path.join(OUT, f"T_Food_{k}.png"))
         print("photo", k)
+# [AI] 끝

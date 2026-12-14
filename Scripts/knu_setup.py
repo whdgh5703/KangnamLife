@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """
 KANGNAM LIFE 에디터 셋업 스크립트 (UnrealEditor-Cmd -ExecutePythonScript 로 실행)
   환경변수 KNU_PHASES = "A,B,C" (기본 전체)
@@ -359,3 +360,4 @@ def main():
         unreal.SystemLibrary.quit_editor()
 
 main()
+# [AI] 끝

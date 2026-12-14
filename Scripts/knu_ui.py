@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 """
 KANGNAM LIFE UI 디자인 명세 (기획서 목업 팔레트·레이아웃 기준)
 각 함수가 위젯 트리(dict)를 돌려주고, knu_setup.py 가 UKNUWidgetBuilder 로 WBP 를 만든다.
@@ -903,3 +904,4 @@ if __name__ == "__main__":
     for name, parent, fn in WIDGETS:
         s = spec_json(fn)
         print(name, len(s))
+# [AI] 끝

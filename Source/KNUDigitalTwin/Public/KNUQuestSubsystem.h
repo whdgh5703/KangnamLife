@@ -1,3 +1,4 @@
+// [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 // 퀘스트 진행 상태 (학년 달성률, 아이템, 방문 기록, 저장)
 #pragma once
 
@@ -108,3 +109,4 @@ private:
 	TSet<FName> Visited;
 	FText Timeline;
 };
+// [AI] 끝

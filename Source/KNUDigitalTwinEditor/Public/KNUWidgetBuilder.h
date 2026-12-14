@@ -1,3 +1,4 @@
+// [AI: Claude Code] 시작 - 파일 전체: 팀이 정한 요구사항을 바탕으로 Claude Code가 작성, 팀이 실행·검증하며 수정 지시
 // 에디터 전용: JSON 디자인 명세 → 위젯 블루프린트(WBP) 생성, 합성 폰트 생성
 #pragma once
 
@@ -25,3 +26,4 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "KNU|Editor")
 	static bool BuildCompositeFont(const FString& AssetPath, const TArray<FString>& TypefaceNames, const TArray<UFontFace*>& Faces);
 };
+// [AI] 끝
